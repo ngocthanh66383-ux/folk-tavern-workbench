@@ -1,0 +1,1389 @@
+<!doctype html>
+<html lang="zh-CN" data-preset="tavern" data-density="comfortable" data-layout="columns" data-font="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大冰的小屋 · 热点监控平台</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #100f0e;
+  --glow: #211a12;
+  --panel: #171513;
+  --raised: #211e1a;
+  --line: #3a332a;
+  --ink: #f5f1e6;
+  --quiet: #b6ac99;
+  --accent: #ffca2b;
+  --accent-ink: #170f02;
+  --seal: #a33c2e;
+  --system: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --display: "Kaiti SC", STKaiti, KaiTi, "Songti SC", serif;
+  --pad: 15px;
+  --gap: 15px;
+}
+:root[data-preset="paper"] {
+  color-scheme: light;
+  --bg: #f3ede0;
+  --glow: #eadcc5;
+  --panel: #fffaf0;
+  --raised: #f6eddd;
+  --line: #e1d4bf;
+  --ink: #271d14;
+  --quiet: #6e5b47;
+  --accent: #855323;
+  --accent-ink: #fffaf0;
+  --seal: #9c392c;
+}
+:root[data-density="compact"] { --pad: 11px; --gap: 11px; }
+:root[data-font="system"] { --display: var(--system); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: 64px; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse 110% 420px at 100% 0, var(--glow), var(--bg) 82%) no-repeat, var(--bg);
+  color: var(--ink);
+  font: 14px/1.56 var(--system);
+}
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+select, button, input { font: inherit; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent-text, var(--accent)); outline-offset: 4px; }
+.shell { width: min(calc(100% - 54px), 1152px); margin-inline: auto; }
+.top { border-bottom: 1px solid var(--line); }
+.top .shell, .brand, .top-tools, .date-tools, .section-head, .group-head, .row-title, .range-controls {
+  display: flex; align-items: center;
+}
+.top .shell { justify-content: space-between; gap: 12px; min-height: 72px; padding-block: 12px; }
+.brand { gap: 10px; }
+.brand h1 { font-size: 17px; font-weight: 700; white-space: nowrap; letter-spacing: .035em; }
+.brand-mark {
+  width: 34px; height: 34px; display: grid; place-items: center; flex: none;
+  background: var(--seal); color: #fff5dc; border-radius: 5px 7px 4px 6px;
+  font: 23px/1 "Kaiti SC", STKaiti, KaiTi, serif; transform: rotate(-5deg);
+  box-shadow: inset 0 0 0 3px var(--seal), inset 0 0 0 4px #fff9d999;
+}
+.top-tools, .date-tools { gap: 7px; flex-wrap: wrap; }
+.control {
+  min-height: 36px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--ink); cursor: pointer;
+}
+.control:disabled { color: var(--quiet); opacity: .5; cursor: default; }
+.control:hover:not(:disabled) { border-color: var(--accent-text, var(--accent)); }
+.date-arrow { min-width: 36px; }
+.date-choice { min-width: 125px; }
+.appearance { position: relative; }
+.appearance summary { list-style: none; padding-inline: 10px; }
+.appearance summary::-webkit-details-marker { display: none; }
+.appearance[open] > summary { border-color: var(--accent-text, var(--accent)); }
+.appearance-panel {
+  position: absolute; z-index: 5; right: 0; top: calc(100% + 8px); min-width: 234px;
+  display: grid; gap: 9px; padding: 14px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--panel);
+  box-shadow: 0 8px 28px #0004;
+}
+.appearance-panel label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(118px, 1fr); gap: 8px; align-items: center; }
+.appearance-panel input { justify-self: stretch; width: 100%; }
+.appearance-actions { display: flex; gap: 7px; padding-top: 4px; }
+.appearance-feedback { color: var(--quiet); font-size: 11px; }
+.tabs-wrap { position: sticky; z-index: 2; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 433px; }
+.tab {
+  min-width: 0; min-height: 49px; padding: 5px 3px; border: 0; border-bottom: 2px solid transparent;
+  background: transparent; color: var(--quiet); font-weight: 650; cursor: pointer;
+  transition: color 160ms, border-color 160ms, background-color 160ms;
+}
+.tab small { margin-left: 7px; color: var(--quiet); font-size: 11px; font-weight: 400; }
+.tab[aria-selected="true"] { border-color: var(--accent); background: var(--raised); color: var(--accent-text, var(--accent)); }
+.tab:focus-visible { outline-offset: -4px; }
+.pane, .card { min-width: 0; animation: none; }
+.pane.appear { animation: enter 190ms ease-out; }
+@keyframes enter { from { opacity: .68; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.section-head { justify-content: space-between; align-items: flex-end; gap: 9px 18px; flex-wrap: wrap; padding: 26px 0 20px; }
+.section-head h2 {
+  position: relative; padding-bottom: 9px;
+  font: 650 clamp(34px, 4.5vw, 49px)/1.1 var(--display); letter-spacing: .055em;
+}
+.section-head h2::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 42px; height: 3px;
+  background: var(--accent); border-radius: 50% 3px 45% 2px; transform: rotate(-2deg);
+}
+.section-head .meta { text-align: right; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+.meta, .note { font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.note { margin: 10px 0; overflow-wrap: anywhere; }
+.empty { padding: 14px var(--pad); color: var(--quiet); font-size: 13px; }
+.shoot-priority { margin-top: var(--gap); border-top: 2px solid var(--accent); }
+.shoot-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 16px; padding: 12px var(--pad); }
+.shoot-head h2 { font-size: 19px; }
+.shoot-state { padding: 0 var(--pad) 11px; color: var(--quiet); }
+.shoot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); list-style: none; padding: 0; }
+.shoot-card { min-width: 0; padding: 12px var(--pad); border-top: 1px solid var(--line); }
+.shoot-card + .shoot-card { border-left: 1px solid var(--line); }
+.shoot-card[data-lead="true"] { background: var(--raised); }
+.shoot-card h3 { font-size: 15px; margin: 3px 0 5px; }
+.shoot-card p { margin-bottom: 4px; }
+.shoot-tag { color: var(--accent-text, var(--accent)); font-weight: 650; }
+.shoot-card a + a { margin-left: 12px; }
+  .cabin-tools { padding: 12px var(--pad); border-block: 1px solid var(--line); background: var(--raised); }
+.cabin-tools h3 { font-size: 19px; margin: 0 0 3px; }
+.cabin-filters { display:flex; flex-wrap:wrap; gap:6px; margin:9px 0 6px; }
+.cabin-filter[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700; }
+.cabin-results .shoot-state { margin-top:12px; }
+.cabin-results .shoot-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); }
+.cabin-results .shoot-card { border-left:0; border-right:1px solid var(--line); }
+.cabin-gear { font-size:12px; color:var(--accent-text,var(--accent)); font-weight:650; }
+.cabin-suggestion { margin:6px 0; }
+.cabin-proof,.cabin-notes { margin:6px 0; font-size:12px; }
+.cabin-proof summary,.cabin-notes summary,.cabin-watch summary { cursor:pointer; color:var(--quiet); }
+.cabin-proof p:first-of-type { margin-top:4px; }
+.cabin-time-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:5px; margin-top:5px; }
+.cabin-time-form label { display:grid; gap:2px; }
+.cabin-time-form input { width:100%; min-width:0; }
+.cabin-time-form [role="status"] { grid-column:1/-1; }
+.cabin-actions { display:flex; gap:5px; flex-wrap:wrap; margin-top:8px; }
+.cabin-actions .trial-pick { margin:0; background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.cabin-watch-button[aria-pressed="true"] { border-color:var(--accent); }
+.cabin-watch { padding:10px var(--pad); border-top:1px solid var(--line); }
+.cabin-watch-list { list-style:none; padding:7px 0 0; }
+.cabin-watch-list li { padding:7px 0; border-top:1px solid var(--line); }
+.cabin-watch-list button,.trial-download { margin-top:5px; min-height:30px; }
+#shoot-priority > p[role="status"]:not(:empty) { padding:5px var(--pad); }
+
+.trial-pick { display: block; margin-top: 8px; min-height: 32px; }
+.trial-editor { padding: 12px var(--pad); border-top: 1px solid var(--line); background: var(--raised); }
+.trial-editor h3 { font-size: 16px; margin: 0 0 8px; }
+.trial-editor form { display: grid; grid-template-columns: minmax(110px, .8fr) minmax(150px, 1.5fr) auto; align-items: end; gap: 8px; }
+.trial-editor label { display: grid; gap: 4px; color: var(--quiet); font-size: 12px; }
+.trial-editor input { width: 100%; min-width: 0; color: var(--ink); }
+.trial-editor .meta { margin-top: 7px; }
+@media (max-width: 650px) {
+  .trial-editor form, .cabin-time-form { grid-template-columns: 1fr; }
+  .trial-editor button { justify-self: start; }
+}
+.music-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+:root[data-layout="stacked"] .music-grid { grid-template-columns: 1fr; }
+.group-head {
+  justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; padding: var(--pad);
+  border-bottom: 1px solid var(--line); background: var(--raised); border-radius: 8px 8px 0 0;
+}
+.group-head h3 { font-size: 16px; }
+.ranked, .topic-list, .video-list, .chart-tracks { list-style: none; padding: 0; }
+.ranked li, .topic-list li, .video-list li { padding: var(--pad); }
+.ranked li + li, .topic-list li + li, .video-list li + li, .chart-tracks li + li { border-top: 1px solid var(--line); }
+.row-title { justify-content: space-between; gap: 8px; align-items: flex-start; }
+.row-title > div { min-width: 0; }
+.row-title h4 { margin: 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.song-action {
+  flex: none; padding: 5px 7px; border: 1px solid var(--line); border-radius: 5px;
+  text-decoration: none; font-size: 11px; color: var(--ink);
+}
+.song-action.heard { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.ranks { color: var(--accent-text, var(--accent)); font-size: 11px; margin: 5px 0 3px; }
+.ranks a { color: inherit; text-decoration: none; }
+.ranks a:hover { text-decoration: underline; }
+.song-detail { color: var(--quiet); font-size: 12px; margin-block: 3px; }
+.playback { font-size: 11px; color: var(--quiet); }
+.playback.heard { color: var(--accent-text, var(--accent)); font-weight: 650; }
+.mobile-groups { display: none; }
+.chart-box { margin-top: 13px; }
+.music-sources { margin-bottom: var(--gap); }
+.music-source-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.music-source-group { padding: var(--pad); }
+.music-source-group + .music-source-group { border-left: 1px solid var(--line); }
+.music-source-group h4 { margin: 0 0 5px; font-size: 13px; }
+.music-source-group ul { display: grid; gap: 4px; padding: 0; list-style: none; }
+.music-source-group a { overflow-wrap: anywhere; }
+.sound-section { margin-bottom: 18px; }
+.sound-intro { padding: 10px var(--pad); }
+.sound-list { list-style: none; margin: 0; padding: 0 var(--pad); }
+.sound-row { padding: 14px 0; }
+.sound-row + .sound-row { border-top: 1px solid var(--line); }
+.sound-row h4 { margin: 0; }
+.sound-reading { display: flex; gap: 8px 20px; align-items: baseline; flex-wrap: wrap; margin: 8px 0 3px; }
+.sound-delta { color: var(--accent-text, var(--accent)); font-size: 17px; font-variant-numeric: tabular-nums; }
+.sound-posts { margin: 8px 0 0; padding-left: 1.2em; }
+.sound-posts li { padding: 4px 0; }
+.sound-posts a { overflow-wrap: anywhere; }
+.sound-overflow { padding: 0 var(--pad) 10px; }
+.sound-overflow summary { cursor: pointer; padding: 10px 0; }
+.chart-box > summary, .sources > summary { cursor: pointer; padding: 12px var(--pad); }
+.chart-box > summary span { margin-left: 6px; }
+.chart-content { padding: 0 var(--pad) var(--pad); }
+.range-controls { gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.range-controls > * { flex: 1 1 140px; min-width: 0; }
+.chart-caption { margin-top: 10px; }
+.chart-tracks { margin-top: 6px; max-height: 420px; overflow: auto; }
+.chart-tracks li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 6px 2px; }
+.chart-tracks li span:last-child { overflow-wrap: anywhere; }
+.chart-rank { color: var(--accent-text, var(--accent)); font-variant-numeric: tabular-nums; }
+.topic-list li, .video-list li {
+  display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px;
+}
+.topic-list li { align-items: center; }
+.topic-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.topic-board-list { padding: 0 var(--pad); list-style: none; }
+.topic-board-list li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 9px 0; }
+.topic-board-list li + li { border-top: 1px solid var(--line); }
+.topic-board-list li > a { overflow-wrap: anywhere; }
+.topic-list li:first-child { border-left: 3px solid var(--accent); border-radius: 8px 8px 0 0; }
+.topic-name, .video-name { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.ext { text-decoration: none; }
+.ext:hover { color: var(--accent-text, var(--accent)); text-decoration: underline; }
+.ext::after { content: " ↗"; font-size: 12px; color: var(--accent-text, var(--accent)); }
+.topic-aside { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr); column-gap: 18px; align-items: center; }
+.topic-aside .meta { overflow-wrap: anywhere; }
+.topic-count { font-size: 26px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.topic-count small { font-size: 11px; color: var(--quiet); font-weight: 400; }
+.topic-list li:first-child .topic-count { color: var(--accent-text, var(--accent)); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats div { padding-inline: 8px; min-width: 0; }
+.stats div + div { border-left: 1px solid var(--line); }
+.stats dt { color: var(--quiet); font-size: 11px; }
+.stats dd { font-size: clamp(14px, 2vw, 20px); line-height: 1.3; margin-top: 2px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats div:first-child dd { color: var(--accent-text, var(--accent)); }
+.video-status, .reason { margin-top: 4px; }
+.video-status[data-kind="new"] { color: var(--accent-text, var(--accent)); }
+.sources { margin: 22px 0 28px; background: transparent; }
+.source-body { padding: 1px var(--pad) var(--pad); }
+.source-links { padding-left: 19px; }
+.source-links a { color: var(--accent-text, var(--accent)); }
+#archive-empty { margin-top: 25px; }
+@media (max-width: 800px) {
+  .shell { width: calc(100% - 34px); }
+}
+@media (max-width: 650px) {
+  .shell { width: calc(100% - 26px); }
+  .top .shell { flex-wrap: wrap; gap: 8px; }
+  .brand h1 { font-size: 15px; }
+  .brand-mark { width: 29px; height: 29px; font-size: 20px; }
+  .date-arrow { min-width: 32px; }
+  .date-choice { min-width: 110px; }
+  .tabs { max-width: none; }
+  .section-head { padding: 20px 0 17px; }
+  .section-head .meta { text-align: left; }
+  .music-grid, .topic-boards, .topic-list li, .video-list li { grid-template-columns: 1fr; }
+  .music-source-grid, .shoot-grid { grid-template-columns: 1fr; }
+  .shoot-card + .shoot-card { border-left: 0; }
+  .music-source-group + .music-source-group { border-left: 0; border-top: 1px solid var(--line); }
+  .mobile-groups { display: flex; gap: 6px; margin-bottom: 10px; }
+  .mobile-groups a { flex: 1; border: 1px solid var(--line); padding: 7px 3px; text-align: center; border-radius: 5px; text-decoration: none; font-size: 12px; }
+  .topic-list li, .video-list li { gap: 8px; }
+  .topic-count { font-size: 21px; }
+  .stats { border-block: 1px solid var(--line); padding-block: 7px; }
+  .stats div { padding-inline: 5px; }
+  .stats div:first-child { padding-left: 0; }
+  .stats dd { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+:root[data-preset="tavern"] {
+  color-scheme: light;
+  --bg: #f2e9d9;
+  --glow: #f9f3e7;
+  --panel: #fffaf0;
+  --raised: #efe6d4;
+  --line: #dccbb3;
+  --ink: #30251e;
+  --quiet: #655345;
+  --accent: #913e2a;
+  --accent-ink: #fffaf0;
+  --seal: #94462f;
+  --green: #344f43;
+  --green-veil: #e5eadf;
+  --tavern-art: url("../assets/folk-tavern.webp");
+  --pad: 18px;
+}
+:root[data-preset="tavern"][data-density="compact"] { --pad: 12px; }
+.tavern-hero { display: none; }
+[data-preset="tavern"] .top { background: #fffaf0; box-shadow: 0 1px 0 #fff8; }
+[data-preset="tavern"] .top .shell { min-height: 68px; }
+[data-preset="tavern"] .brand-mark {
+  width: 38px; height: 38px; background: #3b5145; color: #fff0ce; box-shadow: inset 0 0 0 2px #3b5145, inset 0 0 0 3px #f9dda99c;
+  font: 21px/1 Georgia, serif; border-radius: 50%; transform: none;
+}
+.brand-mark .folk-note, [data-preset="tavern"] .brand-mark .stamp-char { display: none; }
+[data-preset="tavern"] .brand-mark .folk-note { display: inline; }
+[data-preset="tavern"] .tabs-wrap { background: #e9dcc7; }
+[data-preset="tavern"] .tab { min-height: 47px; }
+[data-preset="tavern"] .tab[aria-selected="true"] { background: #f9eedc; }
+[data-preset="tavern"] .tavern-hero {
+  position: relative; display: grid; grid-template-columns: .85fr 1fr; isolation: isolate; overflow: hidden;
+  min-height: 214px; margin: 20px 0 16px; border-radius: 13px; border: 1px solid #cbb292;
+  background: #ebe0cb; box-shadow: 0 7px 20px #60422a15;
+}
+.tavern-hero__copy { display: grid; align-content: center; justify-items: start; gap: 15px; padding: 25px clamp(22px, 4.8vw, 56px); z-index: 1; }
+.tavern-hero h2 { font: 650 clamp(40px, 5.5vw, 66px)/1.12 var(--display); color: #344d40; letter-spacing: .11em; }
+.tavern-hero__link { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px; border: 1px solid #667a68;
+  border-radius: 6px; color: #2f483c; background: #f9f2e5; text-decoration: none; font-size: 13px; font-weight: 650; }
+.tavern-hero__link:hover { background: #e2eada; }
+.tavern-hero__link::after { content: ' ↓'; margin-left: 8px; }
+.tavern-hero__art { position: absolute; inset: 0 0 0 41%; background-color: #ae8660; background-image: var(--tavern-art, none);
+  background-size: cover; background-position: center 42%; }
+.tavern-hero__art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #ebe0cb 0%, #ebe0cb30 20%, transparent 42%); }
+[data-preset="tavern"] .card { box-shadow: 0 3px 12px #4b33230b; }
+[data-preset="tavern"] .shoot-priority { margin-top: 0; overflow: hidden; border-top: 3px solid #9a5139; }
+[data-preset="tavern"] .shoot-head { padding-block: 11px; background: #f8f0e3; }
+[data-preset="tavern"] .shoot-head h2 { color: #78402c; }
+[data-preset="tavern"] .cabin-tools { background: var(--green-veil); }
+[data-preset="tavern"] .cabin-tools h3 { font-size: 22px; color: var(--green); }
+[data-preset="tavern"] .cabin-filter { border-color: #b4c0ad; background: #f8f8ed; color: #394d3c; }
+[data-preset="tavern"] .cabin-filter[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff9e9; }
+[data-preset="tavern"] .cabin-filter:hover:not(:disabled) { border-color: var(--green); }
+[data-preset="tavern"] .cabin-results .shoot-card { border-right: 0; border-top-color: #e5d8c5; border-left: 1px solid #e5d8c5; padding-block: 16px; }
+[data-preset="tavern"] .cabin-results .shoot-card:first-child { border-left: 0; }
+[data-preset="tavern"] .shoot-tag { padding: 2px 6px; background: #f3e4cb; border-radius: 4px; }
+[data-preset="tavern"] .cabin-gear { color: #395c4c; }
+[data-preset="tavern"] .section-head h2 { color: #364d41; }
+[data-preset="tavern"] .section-head h2::after { background: #a85a3e; }
+[data-preset="tavern"] .cabin-watch { background: #f7eddb; }
+@media (max-width: 650px) {
+  [data-preset="tavern"] .top .shell { min-height: 61px; }
+  [data-preset="tavern"] .tavern-hero { min-height: 158px; margin-top: 13px; }
+  .tavern-hero__copy { padding: 16px; gap: 12px; }
+  .tavern-hero h2 { font-size: clamp(22px, 7.35vw, 36px); letter-spacing: .055em; white-space: nowrap; }
+  .tavern-hero__art { inset-inline-start: 36%; background-position: 65% center; }
+  .tavern-hero__art::after { background: linear-gradient(90deg, #ebe0cb 0%, #ebe0cba0 17%, transparent 53%); }
+  [data-preset="tavern"] .cabin-results .shoot-card { border-left: 0; }
+}
+
+.live-link { text-decoration:none; display:inline-flex; align-items:center; background:#344f43;
+  border-color:#344f43; color:#fffaf0; font-weight:650; white-space:nowrap; }
+.live-link:hover { background:#293e35; color:#fffaf0; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="shell">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><span class="stamp-char">热</span><span class="folk-note">♫</span></span><h1>大冰的小屋 · 热点监控平台</h1></div>
+    <div class="top-tools">
+      <div class="date-tools" role="group" aria-label="日报归档">
+        <button class="control date-arrow" id="older" type="button" aria-label="上一份日报" title="上一份日报">‹</button>
+        <select class="control date-choice" aria-label="查看日报日期" id="date-choice"></select>
+        <button class="control date-arrow" id="newer" type="button" aria-label="下一份日报" title="下一份日报">›</button>
+      </div>
+      <a class="control live-link" href="./live/" target="_blank" rel="noopener">打开直播监控 ↗</a>
+      <details class="appearance">
+        <summary class="control">外观</summary>
+        <div class="appearance-panel">
+          <label>配色 <select class="control" id="theme-preset"><option value="tavern">民谣酒馆</option><option value="xiaowu">墨黑</option><option value="paper">米纸</option></select></label>
+          <label>强调色 <input class="control" aria-label="强调色" id="theme-accent" type="color"></label>
+          <label>留白 <select class="control" id="theme-density"><option value="comfortable">舒展</option><option value="compact">紧凑</option></select></label>
+          <label>音乐版式 <select class="control" id="theme-layout"><option value="columns">并排</option><option value="stacked">纵排</option></select></label>
+          <label>标题 <select class="control" id="theme-font"><option value="ink">书写风格</option><option value="system">系统字体</option></select></label>
+          <div class="appearance-actions"><button type="button" class="control" id="theme-reset">恢复默认</button><button type="button" class="control" id="theme-export">导出外观</button></div>
+          <p class="appearance-feedback" id="theme-feedback" aria-live="polite">导出后可以在别的电脑沿用。</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+<div class="tabs-wrap" id="navigation">
+  <nav class="shell" aria-label="日报板块">
+    <div class="tabs" role="tablist" aria-label="日报板块">
+      <button class="tab" id="tab-music" role="tab" aria-controls="music" type="button">音乐 <small></small></button>
+      <button class="tab" id="tab-topics" role="tab" aria-controls="topics" type="button">话题 <small></small></button>
+      <button class="tab" id="tab-video" role="tab" aria-controls="video" type="button">视频 <small></small></button>
+    </div>
+  </nav>
+</div>
+<main class="shell">
+  <section class="tavern-hero" aria-labelledby="tavern-title">
+    <div class="tavern-hero__copy">
+      <h2 id="tavern-title">民谣酒馆</h2>
+      <a class="tavern-hero__link" id="tavern-shortcut" href="#shoot-priority">去小屋能拍</a>
+    </div>
+    <div class="tavern-hero__art" aria-hidden="true"></div>
+  </section>
+  <p id="archive-empty" class="card empty" hidden>还没有日报。运行 Skill 生成第一份日报后，这里会出现可切换的日期。</p>
+  <section id="shoot-priority" class="card shoot-priority" aria-labelledby="shoot-title" hidden></section>
+  <section id="music" class="pane" role="tabpanel" aria-labelledby="tab-music" tabindex="0"></section>
+  <section id="topics" class="pane" role="tabpanel" aria-labelledby="tab-topics" tabindex="0" hidden></section>
+  <section id="video" class="pane" role="tabpanel" aria-labelledby="tab-video" tabindex="0" hidden></section>
+  <details class="card sources" id="sources" hidden><summary>榜单与取数说明</summary><div class="source-body"></div></details>
+  <template id="music-sources-template">
+    <section class="card music-sources" aria-labelledby="music-sources-heading">
+      <header class="group-head"><h3 id="music-sources-heading">推荐信息源</h3></header>
+      <div class="music-source-grid">
+        <div class="music-source-group">
+          <h4>每天看</h4>
+          <ul>
+            <li><a class="ext" href="https://www.douyin.com/search/" target="_blank" rel="noopener noreferrer">抖音搜索</a> <span class="meta">找同类创作者、从作品进原声页</span></li>
+            <li><a class="ext" href="https://xingyuan.beer/board/douyin/douyin-music-rise" target="_blank" rel="noopener noreferrer">抖音飙升榜</a> <span class="meta">找候选歌和音频版本</span></li>
+            <li><a class="ext" href="https://xingyuan.beer/board/douyin/douyin-music-hot" target="_blank" rel="noopener noreferrer">抖音热歌榜</a> <span class="meta">看已有热度的歌</span></li>
+          </ul>
+        </div>
+        <div class="music-source-group">
+          <h4>复核热度</h4>
+          <ul>
+            <li><a class="ext" href="https://xingyuan.beer/board/netease/netease-rise" target="_blank" rel="noopener noreferrer">网易云飙升榜</a> <span class="meta">看听歌端排名变化</span></li>
+            <li><a class="ext" href="https://chart.tencentmusic.com/uni-chart" target="_blank" rel="noopener noreferrer">腾讯音乐由你榜</a> <span class="meta">看正式发行的华语新歌</span></li>
+            <li><a class="ext" href="https://github.com/gezhongjian/xingyuan-charts-data" target="_blank" rel="noopener noreferrer">星愿榜单归档</a> <span class="meta">查历史快照和取数时间</span></li>
+          </ul>
+        </div>
+        <div class="music-source-group">
+          <h4>找音源和作品</h4>
+          <ul>
+            <li><a class="ext" href="https://xingyuan.beer/board/qishui/qishui-hot" target="_blank" rel="noopener noreferrer">汽水热歌榜</a> <span class="meta">找对应歌曲版本</span></li>
+            <li><a class="ext" href="https://www.xiaohongshu.com/explore" target="_blank" rel="noopener noreferrer">小红书</a> <span class="meta">看歌单、氛围配乐和同类笔记</span></li>
+            <li><a class="ext" href="https://www.bilibili.com/v/popular/rank/music" target="_blank" rel="noopener noreferrer">B 站音乐区排行</a> <span class="meta">找乐器、编曲和歌曲拆解</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </template>
+</main>
+<script type="application/json" id="workbench-data">{"reports":[{"date":"2026-12-05","updated_at":"2026-12-05T20:40:40+08:00","music":{"groups":{"multi":[{"title":"天龙八部之宿敌","artist":"许嵩","ranks":[{"label":"汽水热歌","rank":1,"url":"https://xingyuan.beer/board/qishui/qishui-hot"},{"label":"QQ 抖音热歌","rank":5,"url":"https://y.qq.com/n/ryqq_v2/toplist/60"},{"label":"网易云热歌","rank":5,"url":"https://xingyuan.beer/board/netease/netease-hot"}],"summary":"同歌名、同歌手见于 3 张榜。","url":"https://music.douyin.com/qishui/share/track?track_id=6849381964508596226","playback":"unchecked","action":"曲目页"},{"title":"成全","artist":"江辰","ranks":[{"label":"网易云新歌","rank":1,"url":"https://xingyuan.beer/board/netease/netease-new"},{"label":"网易云热歌","rank":20,"url":"https://xingyuan.beer/board/netease/netease-hot"},{"label":"网易云飙升","rank":24,"url":"https://xingyuan.beer/board/netease/netease-rise"}],"summary":"同歌名、同歌手见于 3 张榜。","url":"https://music.163.com/song?id=3462903358","playback":"unchecked","action":"曲目页"},{"title":"燕子","artist":"徐佳莹","ranks":[{"label":"网易云飙升","rank":1,"url":"https://xingyuan.beer/board/netease/netease-rise"},{"label":"网易云新歌","rank":6,"url":"https://xingyuan.beer/board/netease/netease-new"},{"label":"网易云热歌","rank":61,"url":"https://xingyuan.beer/board/netease/netease-hot"}],"summary":"同歌名、同歌手见于 3 张榜。","url":"https://music.163.com/song?id=3468651009","playback":"unchecked","action":"曲目页"},{"title":"声音的隐喻","artist":"徐佳莹","ranks":[{"label":"网易云飙升","rank":2,"url":"https://xingyuan.beer/board/netease/netease-rise"},{"label":"网易云新歌","rank":7,"url":"https://xingyuan.beer/board/netease/netease-new"},{"label":"网易云热歌","rank":64,"url":"https://xingyuan.beer/board/netease/netease-hot"}],"summary":"同歌名、同歌手见于 3 张榜。","url":"https://music.163.com/song?id=3468651010","playback":"unchecked","action":"曲目页"},{"title":"我好像在哪见过你","artist":"薛之谦","ranks":[{"label":"汽水热歌","rank":4,"url":"https://xingyuan.beer/board/qishui/qishui-hot"},{"label":"QQ 抖音热歌","rank":11,"url":"https://y.qq.com/n/ryqq_v2/toplist/60"},{"label":"网易云热歌","rank":88,"url":"https://xingyuan.beer/board/netease/netease-hot"}],"summary":"同歌名、同歌手见于 3 张榜。","url":"https://music.douyin.com/qishui/share/track?track_id=6778775242320906241","playback":"unchecked","action":"曲目页"},{"title":"25°C","artist":"万妮达Vinida Weng","ranks":[{"label":"网易云新歌","rank":5,"url":"https://xingyuan.beer/board/netease/netease-new"},{"label":"网易云飙升","rank":37,"url":"https://xingyuan.beer/board/netease/netease-rise"},{"label":"网易云热歌","rank":58,"url":"https://xingyuan.beer/board/netease/netease-hot"}],"summary":"同歌名、同歌手见于 3 张榜。","url":"https://music.163.com/song?id=3463348970","playback":"unchecked","action":"曲目页"},{"title":"烂奇迹(不小心惹了上帝)","artist":"杨羊烊","ranks":[{"label":"汽水新歌","rank":6,"url":"https://xingyuan.beer/board/qishui/qishui-new"},{"label":"网易云新歌","rank":12,"url":"https://xingyuan.beer/board/netease/netease-new"},{"label":"汽水热歌","rank":37,"url":"https://xingyuan.beer/board/qishui/qishui-hot"}],"summary":"同歌名、同歌手见于 3 张榜。","url":"https://music.douyin.com/qishui/share/track?track_id=7705267063577511990","playback":"unchecked","action":"曲目页"},{"title":"愿与愁","artist":"林俊杰","ranks":[{"label":"QQ 抖音热歌","rank":6,"url":"https://y.qq.com/n/ryqq_v2/toplist/60"},{"label":"网易云热歌","rank":7,"url":"https://xingyuan.beer/board/netease/netease-hot"},{"label":"网易云飙升","rank":59,"url":"https://xingyuan.beer/board/netease/netease-rise"}],"summary":"同歌名、同歌手见于 3 张榜。","url":"https://y.qq.com/n/ryqq_v2/songDetail/003N7EbT2mUdPG","playback":"unchecked","action":"曲目页"}],"rising":[{"title":"谁会问我累不累（剪辑版5）","artist":"于洋","ranks":[{"label":"抖音飙升","rank":1,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"summary":"抖音飙升榜第 1 名；这里显示榜位。","url":"https://www.douyin.com/music/7451592644307470377","playback":"unchecked","action":"原声页"},{"title":"Falling again （剪辑版）","artist":"Lunak","ranks":[{"label":"抖音飙升","rank":2,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"summary":"抖音飙升榜第 2 名；这里显示榜位。","url":"https://www.douyin.com/music/7507219580100659994","playback":"unchecked","action":"原声页"},{"title":"加绒摇","artist":"罗一刻","ranks":[{"label":"抖音飙升","rank":3,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"summary":"抖音飙升榜第 3 名；这里显示榜位。","url":"https://www.douyin.com/music/7500022718490839846","playback":"unchecked","action":"原声页"},{"title":"妹似青山一枝梅（剪辑版2）","artist":"小田儿","ranks":[{"label":"抖音飙升","rank":4,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"summary":"抖音飙升榜第 4 名；这里显示榜位。","url":"https://www.douyin.com/music/7486396253049128999","playback":"unchecked","action":"原声页"},{"title":"九万字（我爱你苍凉双眼留有余温）","artist":"张靓颖","ranks":[{"label":"抖音飙升","rank":5,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"summary":"抖音飙升榜第 5 名；这里显示榜位。","url":"https://www.douyin.com/music/7500947992883579657","playback":"unchecked","action":"原声页"},{"title":"乐园","artist":"沧桑Cang333、虎皮蛋、曲甲","ranks":[{"label":"网易云飙升","rank":3,"url":"https://xingyuan.beer/board/netease/netease-rise"}],"summary":"网易云飙升榜第 3 名；这里显示榜位。","url":"https://music.163.com/song?id=2021379728","playback":"unchecked","action":"曲目页"},{"title":"百年好合","artist":"徐佳莹","ranks":[{"label":"网易云飙升","rank":4,"url":"https://xingyuan.beer/board/netease/netease-rise"}],"summary":"网易云飙升榜第 4 名；这里显示榜位。","url":"https://music.163.com/song?id=3468651011","playback":"unchecked","action":"曲目页"},{"title":"纯友谊","artist":"徐佳莹","ranks":[{"label":"网易云飙升","rank":5,"url":"https://xingyuan.beer/board/netease/netease-rise"}],"summary":"网易云飙升榜第 5 名；这里显示榜位。","url":"https://music.163.com/song?id=3468651013","playback":"unchecked","action":"曲目页"}],"bgm":[{"title":"喂养回忆（剪辑版）","artist":"井迪","ranks":[{"label":"抖音热歌","rank":2,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"summary":"上榜名称带有配乐或剪辑版提示，可先试听核对。","url":"https://www.douyin.com/music/7711745520856221714","playback":"unchecked","action":"原声页"},{"title":"Starlight (氛围纯享版)","artist":"BlastW","ranks":[{"label":"抖音热歌","rank":3,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"summary":"上榜名称带有配乐或剪辑版提示，可先试听核对。","url":"https://www.douyin.com/music/7611367330401699891","playback":"unchecked","action":"原声页"},{"title":"ICEMAN X Timeless（5757E Remix）（剪辑版）","artist":"5757E","ranks":[{"label":"抖音热歌","rank":4,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"summary":"上榜名称带有配乐或剪辑版提示，可先试听核对。","url":"https://www.douyin.com/music/7614134406065145891","playback":"unchecked","action":"原声页"},{"title":"幻昼3.0 (纯音版)","artist":"昨夜梦醒","ranks":[{"label":"抖音热歌","rank":6,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"summary":"上榜名称带有配乐或剪辑版提示，可先试听核对。","url":"https://www.douyin.com/music/7603937793131841599","playback":"unchecked","action":"原声页"},{"title":"来不及爱你-降速版","artist":"h3R3","ranks":[{"label":"抖音热歌","rank":11,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"summary":"上榜名称带有配乐或剪辑版提示，可先试听核对。","url":"https://www.douyin.com/music/7541347542053636906","playback":"unchecked","action":"原声页"},{"title":"传奇(Remix)","artist":"DJ不眠星","ranks":[{"label":"抖音热歌","rank":12,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"summary":"上榜名称带有配乐或剪辑版提示，可先试听核对。","url":"https://www.douyin.com/music/7611130444843960337","playback":"unchecked","action":"原声页"},{"title":"咏春 (氛围版)（Cover 七朵组合）","artist":"图钉姐","ranks":[{"label":"抖音热歌","rank":13,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"summary":"上榜名称带有配乐或剪辑版提示，可先试听核对。","url":"https://www.douyin.com/music/7595207640864655369","playback":"unchecked","action":"原声页"}]},"charts":[{"name":"抖音热歌榜","url":"https://xingyuan.beer/board/douyin/douyin-music-hot","captured_at":"2026-12-05T20:05:05+08:00","released_at":"2026-12-04","tracks":[{"rank":1,"title":"Peach","artists":["Submerge沦陷"]},{"rank":2,"title":"喂养回忆（剪辑版）","artists":["井迪"]},{"rank":3,"title":"Starlight (氛围纯享版)","artists":["BlastW"]},{"rank":4,"title":"ICEMAN X Timeless（5757E Remix）（剪辑版）","artists":["5757E"]},{"rank":5,"title":"失眠了","artists":["吴琳珂Moske"]},{"rank":6,"title":"幻昼3.0 (纯音版)","artists":["昨夜梦醒"]},{"rank":7,"title":"如果我一颗心被你俘虏","artists":["好久不见"]},{"rank":8,"title":"我和你要去闻闻新鲜的春天","artists":["梦翎"]},{"rank":9,"title":"马年进行曲","artists":["行走的荷尔蒙"]},{"rank":10,"title":"City In Slow time","artists":["Prologue"]},{"rank":11,"title":"来不及爱你-降速版","artists":["h3R3"]},{"rank":12,"title":"传奇(Remix)","artists":["DJ不眠星"]},{"rank":13,"title":"咏春 (氛围版)（Cover 七朵组合）","artists":["图钉姐"]},{"rank":14,"title":"心绪(我想要的只是你在我身边)","artists":["宇宙草"]},{"rank":15,"title":"You And Me","artists":["Jamvana/ZEKEN"]},{"rank":16,"title":"花间","artists":["演奏"]},{"rank":17,"title":"别辜负眼前季节 (咏春DJ)","artists":["阿兰"]},{"rank":18,"title":"ditto(氛围感)","artists":["@天子"]},{"rank":19,"title":"拿下拿下（Cover 王者阿水 \u0026 阿水）（剪辑版）","artists":["长顺"]},{"rank":20,"title":"Someone In The Crowd(纯音乐)","artists":["BlastW"]},{"rank":21,"title":"春风吹","artists":["方大同"]},{"rank":22,"title":"你不必是一朵花（剪辑版）","artists":["J.H.H"]},{"rank":23,"title":"几分之几（氛围r\u0026b）（Cover 卢广仲）（剪辑版）","artists":["PPR"]},{"rank":24,"title":"你说我们星座不相配 (Remix)","artists":["Levn Music"]},{"rank":25,"title":"读心术（束一个马尾束起所有伤悲）","artists":["卓文萱"]},{"rank":26,"title":"爱要拐几个弯才来","artists":["王齐语"]},{"rank":27,"title":"也不是谁的错","artists":["新海鹅乐队"]},{"rank":28,"title":"here with me (Tove Ball Remix)","artists":["Tove Ball"]},{"rank":29,"title":"光头强小曲 (DJ版)","artists":["Fkll"]},{"rank":30,"title":"假心话","artists":["M3mo"]},{"rank":31,"title":"只愿与你长相守","artists":["空白格"]},{"rank":32,"title":"你很哇塞(女神节版)","artists":["夏梓薰"]},{"rank":33,"title":"Scared 2 be lonely beat（当真爱降临）（剪辑版）","artists":["Yn1jasper"]},{"rank":34,"title":"幸福降临（剪辑版）","artists":["刘星宇"]},{"rank":35,"title":"想看你笑想和你闹","artists":["熊志朝"]},{"rank":36,"title":"天下第一好","artists":["李小眼"]},{"rank":37,"title":"第一天（R\u0026B律动版）（Cover 孙燕姿）（剪辑版）","artists":["时弦Sienn"]},{"rank":38,"title":"Memories","artists":["VodKe/Klinn"]},{"rank":39,"title":"比比拉布 我的刀盾","artists":["阿吉野马"]},{"rank":40,"title":"一切都在变好（生命力BGM）","artists":["Martins Garix"]},{"rank":41,"title":"删照片 (你删了我的照片 也删了我的微信)","artists":["李承翰（C$H）/ ND姜兆轩"]},{"rank":42,"title":"Heroes 3","artists":["VZEUS"]},{"rank":43,"title":"左转灯 (1000 Times+1)","artists":["派偉俊/mac ova sea"]},{"rank":44,"title":"你知道天空有多藍","artists":["椅子樂團"]},{"rank":45,"title":"鼠牛功夫高","artists":["DJ小念"]},{"rank":46,"title":"太聪明R\u0026B版（剪辑版）","artists":["Dave"]},{"rank":47,"title":"ぎのようなときめき（兔子般的心动） 変速 ver.（剪辑版）","artists":["鱼饼吃橘子"]},{"rank":48,"title":"他只是经过","artists":["h3R3/高旭"]},{"rank":49,"title":"雨过后的风景（某年某月某个星期几）","artists":["dizzydizzo蔡诗芸"]},{"rank":50,"title":"咏春（副歌）","artists":["梨香JZH \u0026 口古口古"]},{"rank":51,"title":"雨日思绪（雨の日の想い）（剪辑版2）","artists":["鱼饼吃橘子"]},{"rank":52,"title":"我欲成冰再也无退路（剪辑版）","artists":["迷雾里的幻境"]},{"rank":53,"title":"4 AM Humming","artists":["WI:ZY"]},{"rank":54,"title":"够爱 (R\u0026B版)（Cover 东城卫）（剪辑版）","artists":["大头钉"]},{"rank":55,"title":"远去的列车","artists":["四熹丸子"]},{"rank":56,"title":"无尽幸福","artists":["凌晨一点的莱茵猫 \u0026 二乘"]},{"rank":57,"title":"りんごなんてつまらなくないもん！（苹果才不无聊呢！）","artists":["鱼饼吃橘子"]},{"rank":58,"title":"我就爱这乱七八糟的生活","artists":["2menG"]},{"rank":59,"title":"Autumn Leaf","artists":["RePlus (リプラス)"]}]},{"name":"抖音音乐飙升榜","url":"https://xingyuan.beer/board/douyin/douyin-music-rise","captured_at":"2026-12-05T20:05:05+08:00","released_at":"2026-12-04","tracks":[{"rank":1,"title":"谁会问我累不累（剪辑版5）","artists":["于洋"]},{"rank":2,"title":"Falling again （剪辑版）","artists":["Lunak"]},{"rank":3,"title":"加绒摇","artists":["罗一刻"]},{"rank":4,"title":"妹似青山一枝梅（剪辑版2）","artists":["小田儿"]},{"rank":5,"title":"九万字（我爱你苍凉双眼留有余温）","artists":["张靓颖"]},{"rank":6,"title":"Echo of You（剪辑版）","artists":["蓝爵醺调"]},{"rank":7,"title":"笑一笑没烦恼（副歌）","artists":["小琢"]},{"rank":8,"title":"亲爱的你啊（徐远书剪辑版）","artists":["徐远书"]},{"rank":9,"title":"对自己好点吧（剪辑版2）","artists":["导航哥"]},{"rank":10,"title":"想自由(人和人的沟通)_王安宇版","artists":["王安宇"]},{"rank":11,"title":"爱河（如果晚霞绕过火车）","artists":["ZaZaZsu"]},{"rank":12,"title":"带你看看花花草草（剪辑版）","artists":["罗美丽"]},{"rank":13,"title":"Deadman","artists":["蔡徐坤"]},{"rank":14,"title":"大山深处风景美（DJ版）（主歌）","artists":["晓晓"]},{"rank":15,"title":"Got lt 5 (PHONK终章)","artists":["MKMS"]},{"rank":16,"title":"健康永远是第一（Live合唱版）（副歌）","artists":["姜雨涵"]},{"rank":17,"title":"You Make Me Smile（主歌）","artists":["A.I.微雨"]},{"rank":18,"title":"Chrome Reflections","artists":["Slip n' Sly"]},{"rank":19,"title":"蹦蹦跳跳(跟我一起蹦蹦跳跳)","artists":["李昕融/付佳钰"]},{"rank":20,"title":"空荡的酒杯（丫蛋版）","artists":["丫蛋"]},{"rank":21,"title":"月亮照山川（DJ默涵片段）","artists":["窝窝"]},{"rank":22,"title":"sweetie girl","artists":["Luv8z"]},{"rank":23,"title":"卡农 in Love（片段）","artists":["蔡佩轩"]},{"rank":24,"title":"小手拉大手（神兔小P版）（剪辑版）","artists":["神兔小P"]},{"rank":25,"title":"第一天(清新版)","artists":["猪猪"]},{"rank":26,"title":"Strawberry Cream （剪辑版）","artists":["Lunak"]},{"rank":27,"title":"想自由(为将来的难测)_王安宇版","artists":["王安宇"]},{"rank":28,"title":"负心的你","artists":["柳欢欢"]},{"rank":29,"title":"向前冲吧（向前出发）","artists":["蒋敦豪"]},{"rank":30,"title":"九万字（剪辑版）","artists":["张靓颖 刘宇宁"]},{"rank":31,"title":"好想见你一面1.2x","artists":["宁治国"]},{"rank":32,"title":"Minimal love（剪辑版）","artists":["陈言知"]},{"rank":33,"title":"Hours（氛围版）","artists":["DLSS"]},{"rank":34,"title":"心情好比什么都好（DJ梦东版）（副歌2）","artists":["小琢"]},{"rank":35,"title":"零距离的思念（剪辑版）","artists":["TINY7"]},{"rank":36,"title":"预报失灵（甜舞版）","artists":["蒋孜怡"]},{"rank":37,"title":"Kiss Kiss 莎莎（1.2剪辑版）","artists":["ANGELA"]},{"rank":38,"title":"你如少年拉满弓（副歌）","artists":["鱼精"]},{"rank":39,"title":"深深（DJ版副歌）","artists":["阿梨粤"]},{"rank":40,"title":"尝过人世七分苦（热播版）","artists":["质变"]},{"rank":41,"title":"Run","artists":["CAISEN"]},{"rank":42,"title":"大山（剪辑版）","artists":["王睿卓"]},{"rank":43,"title":"城北的花（架子鼓版）","artists":["王宇宙Leto/乔浚丞"]},{"rank":44,"title":"100%晴天（百分百晴天）（剪辑版）","artists":["DOS BeatSpace"]},{"rank":45,"title":"FATAL IT","artists":["Jamvana"]},{"rank":46,"title":"亲爱的你啊（架子鼓版）","artists":["任素汐"]},{"rank":47,"title":"吹吹风（片段）","artists":["鹿晗"]},{"rank":48,"title":"笛韵山谷（国风纯音乐）（剪辑版4）","artists":["刘宗胜"]},{"rank":49,"title":"一花一草一风景","artists":["罗美丽"]},{"rank":50,"title":"风铃","artists":["Wwk"]},{"rank":51,"title":"姬芽摇","artists":["罗一刻"]},{"rank":52,"title":"Turbo（PHONK)（剪辑版）","artists":["Tamboss"]},{"rank":53,"title":"那些喊给天空的（氛围版）","artists":["黄子弘凡"]},{"rank":54,"title":"Deadman（剪辑版1）","artists":["蔡徐坤"]},{"rank":55,"title":"累了就抱抱自己 （剪辑版）","artists":["善善²²³"]},{"rank":56,"title":"好好把生活享受（主歌）","artists":["小琢"]},{"rank":57,"title":"西厢寻他（0.8x）片段","artists":["slow_77"]},{"rank":58,"title":"我的菜园生活(Dj翊轩版)","artists":["金莎莎"]},{"rank":59,"title":"海浪、海鸥与你","artists":["AnRain安林"]},{"rank":60,"title":"Used To（剪辑版）","artists":["Ray Saetta"]},{"rank":61,"title":"恋夏（副歌）","artists":["雪球"]},{"rank":62,"title":"我的菜园生活(Dj翊轩版)（副歌）","artists":["金莎莎"]},{"rank":63,"title":"我想出去转一圈（剪辑版2）","artists":["伊然 \u0026 晓东"]},{"rank":64,"title":"在这首歌里陷入爱河","artists":["Newave.7"]},{"rank":65,"title":"千万次想象（若能再相爱一场）","artists":["张杰"]},{"rank":66,"title":"又活了一天（花花正式DJ版）","artists":["庄东茹（豆芽鱼）"]},{"rank":67,"title":"Black（剪辑版）","artists":["E27XG_"]},{"rank":68,"title":"淡水悠悠（剪辑版）","artists":["IngsY"]},{"rank":69,"title":"Fall In Love At Dusk（Inst.)（剪辑版）","artists":["灵魂配乐师"]},{"rank":70,"title":"我站在烈烈风中","artists":["M爷"]}]},{"name":"汽水热歌榜","url":"https://xingyuan.beer/board/qishui/qishui-hot","captured_at":"2026-12-05T20:05:05+08:00","released_at":"2026-12-03T16:00:00+08:00","tracks":[{"rank":1,"title":"天龙八部之宿敌","artists":["许嵩"]},{"rank":2,"title":"慌啥子嘛（赵本山版）（网剧《走马上任》推广曲）","artists":["赵本山"]},{"rank":3,"title":"Call your name","artists":["小米儿"]},{"rank":4,"title":"我好像在哪见过你","artists":["薛之谦"]},{"rank":5,"title":"演员","artists":["薛之谦"]},{"rank":6,"title":"我不难过","artists":["孙燕姿"]},{"rank":7,"title":"慢冷","artists":["李荣浩"]},{"rank":8,"title":"红色高跟鞋","artists":["蔡健雅"]},{"rank":9,"title":"时过境迁","artists":["苏艺馨Chency"]},{"rank":10,"title":"茉茉","artists":["Nzwin黄跃成"]},{"rank":11,"title":"偏爱","artists":["张芸京"]},{"rank":12,"title":"哪里都是你","artists":["队长"]},{"rank":13,"title":"心墙","artists":["郭静"]},{"rank":14,"title":"Always Online","artists":["林俊杰"]},{"rank":15,"title":"我怀念的","artists":["孙燕姿"]},{"rank":16,"title":"你不该权衡利弊","artists":["Popsicle"]},{"rank":17,"title":"雪下的时候","artists":["乔佳旭"]},{"rank":18,"title":"恋人","artists":["李荣浩"]},{"rank":19,"title":"연애의 조건 (Love Options)","artists":["BESTie"]},{"rank":20,"title":"小半","artists":["陈粒"]},{"rank":21,"title":"我好想你","artists":["苏打绿"]},{"rank":22,"title":"可不可以","artists":["张紫豪"]},{"rank":23,"title":"雨过后的风景","artists":["Dizzy Dizzo (蔡诗芸)"]},{"rank":24,"title":"天外来物","artists":["薛之谦"]},{"rank":25,"title":"遗失的心跳","artists":["萧亚轩"]},{"rank":26,"title":"情歌","artists":["梁静茹"]},{"rank":27,"title":"失眠","artists":["Suki刘舒妤"]},{"rank":28,"title":"雨爱","artists":["杨丞琳"]},{"rank":29,"title":"甲乙丙丁（你我怎么两清）","artists":["李佳薇"]},{"rank":30,"title":"开始懂了","artists":["孙燕姿"]},{"rank":31,"title":"小跳蛙","artists":["青蛙乐队"]},{"rank":32,"title":"幻听","artists":["许嵩"]},{"rank":33,"title":"海阔天空","artists":["Beyond"]},{"rank":34,"title":"第57次取消发送","artists":["陆绮菲（菲菲公主）"]},{"rank":35,"title":"特别的人","artists":["方大同"]},{"rank":36,"title":"那年我十八(白老仙)","artists":["白老仙"]},{"rank":37,"title":"烂奇迹(不小心惹了上帝)","artists":["杨羊烊"]},{"rank":38,"title":"Letting Go","artists":["蔡健雅"]},{"rank":39,"title":"指纹","artists":["杜宣达"]},{"rank":40,"title":"我们俩","artists":["郭顶"]},{"rank":41,"title":"唯一","artists":["G.E.M. 邓紫棋"]},{"rank":42,"title":"瞬","artists":["郑润泽"]},{"rank":43,"title":"其实","artists":["薛之谦"]},{"rank":44,"title":"慢慢离开你","artists":["金润吉"]},{"rank":45,"title":"风吹过","artists":["张玮"]},{"rank":46,"title":"勇气","artists":["梁静茹"]},{"rank":47,"title":"盛夏的果实","artists":["莫文蔚"]},{"rank":48,"title":"碎碎念","artists":["队长"]},{"rank":49,"title":"戒烟","artists":["李荣浩"]},{"rank":50,"title":"最佳损友","artists":["陈奕迅"]}]},{"name":"汽水新歌榜","url":"https://xingyuan.beer/board/qishui/qishui-new","captured_at":"2026-12-05T20:05:05+08:00","released_at":"2026-12-03T16:00:00+08:00","tracks":[{"rank":1,"title":"慌啥子嘛（赵本山版）（网剧《走马上任》推广曲）","artists":["赵本山"]},{"rank":2,"title":"LET GO","artists":["王一博"]},{"rank":3,"title":"越走越远","artists":["卓沅"]},{"rank":4,"title":"那年我十八(白老仙)","artists":["白老仙"]},{"rank":5,"title":"喂养回忆","artists":["井迪"]},{"rank":6,"title":"烂奇迹(不小心惹了上帝)","artists":["杨羊烊"]},{"rank":7,"title":"One Step","artists":["卓沅"]},{"rank":8,"title":"造访人间","artists":["黄龄","Even","T.火火","听潮阁,锐霖","西瓜","听潮阁,嘎嘎","听潮阁"]},{"rank":9,"title":"浪人琵琶（我的思念似六月里的小雨）","artists":["奶酪ovo"]},{"rank":10,"title":"白日梦醒","artists":["周太初"]},{"rank":11,"title":"慌啥子嘛","artists":["霞二姨"]},{"rank":12,"title":"Call Your Name","artists":["Reue"]},{"rank":13,"title":"怎么能不慌","artists":["慕安"]},{"rank":14,"title":"hey oh","artists":["叶慕枝"]},{"rank":15,"title":"我的心早已被你宠坏","artists":["Love2U"]},{"rank":16,"title":"牡丹亭(大梦醒 泪纵横)","artists":["孤寂诗人"]},{"rank":17,"title":"山外山(我想去山外的山看看)","artists":["疏疏呀"]},{"rank":18,"title":"你猜","artists":["刘回"]},{"rank":19,"title":"惜别的海岸","artists":["情微"]},{"rank":20,"title":"窗外的泪光（窗外照着我的月亮）","artists":["未冰释"]},{"rank":21,"title":"你答应我的事(件件没着落)","artists":["大头针Scream"]},{"rank":22,"title":"山外山(我想去山外的山看看)","artists":["月色倾城"]},{"rank":23,"title":"你又来我梦里说爱我","artists":["慕疏禾"]},{"rank":24,"title":"烂奇迹(慢摇版)","artists":["杨羊烊"]},{"rank":25,"title":"也曾横刀向天笑（热门遗憾版）","artists":["Bzood"]},{"rank":26,"title":"大雨瓦解我的思念","artists":["月野","倪桑桑"]},{"rank":27,"title":"窗外的月亮","artists":["子川"]},{"rank":28,"title":"该怎么写我","artists":["沈才华"]},{"rank":29,"title":"Sweet but Psycho Deep","artists":["4hhhi"]},{"rank":30,"title":"公路情书","artists":["午夜调频"]},{"rank":31,"title":"千万不要对妈妈发火","artists":["霞二姨"]},{"rank":32,"title":"你说那时我们太幼稚","artists":["林景寻"]},{"rank":33,"title":"你说你爱我却又狠狠伤害我（想你的话我再没有说）","artists":["萧然"]},{"rank":34,"title":"你的浅笑","artists":["晚风纯音"]},{"rank":35,"title":"我一直在你身旁","artists":["扎西尕尔"]},{"rank":36,"title":"偏偏喜欢你(旧日情如醉)","artists":["黄靖轩"]},{"rank":37,"title":"你看你看月亮的脸(重鼓版)","artists":["DJ阿超"]}]},{"name":"QQ 音乐抖音热歌榜","url":"https://y.qq.com/n/ryqq_v2/toplist/60","captured_at":"2026-12-05T20:37:28.851358+08:00","released_at":"2026-12-03","tracks":[{"rank":1,"title":"发如雪","artists":["周杰伦"]},{"rank":2,"title":"传奇","artists":["李健"]},{"rank":3,"title":"一眼万年","artists":["林俊杰"]},{"rank":4,"title":"趁早","artists":["张惠妹"]},{"rank":5,"title":"天龙八部之宿敌","artists":["许嵩"]},{"rank":6,"title":"愿与愁","artists":["林俊杰"]},{"rank":7,"title":"晴天","artists":["周杰伦"]},{"rank":8,"title":"春娇与志明","artists":["街道办GDC","欧阳耀莹"]},{"rank":9,"title":"Always Online","artists":["林俊杰"]},{"rank":10,"title":"十二月的奇迹 (Miracles in December) (Chinese Ver.)","artists":["EXO (엑소)"]},{"rank":11,"title":"我好像在哪见过你","artists":["薛之谦"]},{"rank":12,"title":"夜曲","artists":["周杰伦"]},{"rank":13,"title":"红尘客栈","artists":["周杰伦"]},{"rank":14,"title":"恋人","artists":["李荣浩"]},{"rank":15,"title":"我怀念的","artists":["孙燕姿"]},{"rank":16,"title":"开始懂了","artists":["孙燕姿"]},{"rank":17,"title":"关键词","artists":["林俊杰"]},{"rank":18,"title":"出现又离开 (Live)","artists":["梁博"]},{"rank":19,"title":"情歌","artists":["梁静茹"]},{"rank":20,"title":"雨爱","artists":["杨丞琳"]}]},{"name":"网易云热歌榜","url":"https://xingyuan.beer/board/netease/netease-hot","captured_at":"2026-12-05T20:05:05+08:00","released_at":"","tracks":[{"rank":1,"title":"海屿你","artists":["马也_Crabbit"]},{"rank":2,"title":"我不难过","artists":["孙燕姿"]},{"rank":3,"title":"两 难","artists":["加木"]},{"rank":4,"title":"99","artists":["TizzyT"]},{"rank":5,"title":"天龙八部之宿敌","artists":["许嵩"]},{"rank":6,"title":"九张机","artists":["叶炫清"]},{"rank":7,"title":"愿与愁","artists":["林俊杰"]},{"rank":8,"title":"降温","artists":["Zzh"]},{"rank":9,"title":"恋人","artists":["李荣浩"]},{"rank":10,"title":"茉茉","artists":["Nzwin 黄跃成"]},{"rank":11,"title":"罗生门（Follow）","artists":["梨冻紧","Wiz_H张子豪"]},{"rank":12,"title":"연애의 조건 (LOVE OPTIONS)","artists":["BESTie"]},{"rank":13,"title":"玻璃","artists":["Gareth.T"]},{"rank":14,"title":"如果呢","artists":["郑润泽"]},{"rank":15,"title":"还是会想你","artists":["林达浪","h3R3"]},{"rank":16,"title":"time machine (feat. aren park)","artists":["mj apanay","aren park"]},{"rank":17,"title":"甲乙丙丁 (你我怎么两清)","artists":["李佳薇"]},{"rank":18,"title":"于是","artists":["郑润泽"]},{"rank":19,"title":"左转灯 (1000 Times +1)","artists":["派伟俊","mac ova seas"]},{"rank":20,"title":"成全","artists":["江辰"]},{"rank":21,"title":"我怀念的","artists":["孙燕姿"]},{"rank":22,"title":"一半一半","artists":["Top Barry","INDEcompany"]},{"rank":23,"title":"红","artists":["罗言"]},{"rank":24,"title":"明知故犯","artists":["Max李玄"]},{"rank":25,"title":"雨过后的风景","artists":["Dizzy Dizzo (蔡诗芸)"]},{"rank":26,"title":"忘不掉的你","artists":["h3R3"]},{"rank":27,"title":"我好想你 (苏打绿版)","artists":["苏打绿"]},{"rank":28,"title":"碎碎念","artists":["队长"]},{"rank":29,"title":"失眠","artists":["Suki刘舒妤"]},{"rank":30,"title":"冬天又来临","artists":["罗言"]},{"rank":31,"title":"颜色","artists":["Gareth.T"]},{"rank":32,"title":"嗜好","artists":["颜人中"]},{"rank":33,"title":"遐想","artists":["郑润泽"]},{"rank":34,"title":"特别的人","artists":["方大同"]},{"rank":35,"title":"把回忆拼好给你","artists":["王贰浪"]},{"rank":36,"title":"Hong Kong (feat. 王菲季候风)","artists":["The Weeknd"]},{"rank":37,"title":"小半","artists":["陈粒"]},{"rank":38,"title":"哪里都是你","artists":["队长"]},{"rank":39,"title":"唯一","artists":["G.E.M.邓紫棋"]},{"rank":40,"title":"晚安","artists":["颜人中"]},{"rank":41,"title":"予你","artists":["队长"]},{"rank":42,"title":"幻听","artists":["许嵩"]},{"rank":43,"title":"我只能离开","artists":["颜人中"]},{"rank":44,"title":"苦茶子","artists":["Starling8","DRODUMANA","FIVESTAR"]},{"rank":45,"title":"开始懂了","artists":["孙燕姿"]},{"rank":46,"title":"出现又离开 (Live)","artists":["梁博"]},{"rank":47,"title":"雨爱","artists":["杨丞琳"]},{"rank":48,"title":"Call your name \u003cGv\u003e","artists":["澤野弘之","R!N/Gemie"]},{"rank":49,"title":"再等冬天(Memories)","artists":["h3R3"]},{"rank":50,"title":"心动一半","artists":["Gareth.T"]},{"rank":51,"title":"Always Online","artists":["林俊杰"]},{"rank":52,"title":"红色高跟鞋","artists":["蔡健雅"]},{"rank":53,"title":"浆果","artists":["TINY7"]},{"rank":54,"title":"Star Crossing Night (feat. GALI)","artists":["徐明浩","GALI"]},{"rank":55,"title":"慌啥子嘛","artists":["赵本山"]},{"rank":56,"title":"梦哑","artists":["任然"]},{"rank":57,"title":"回到你身边","artists":["h3R3"]},{"rank":58,"title":"25°C","artists":["万妮达Vinida Weng"]},{"rank":59,"title":"刻在我心底的名字","artists":["卢广仲"]},{"rank":60,"title":"锈 (我们两个都拉过勾)","artists":["江辰"]},{"rank":61,"title":"燕子","artists":["徐佳莹"]},{"rank":62,"title":"You Are All I Need","artists":["FLY COAST","二宮愛"]},{"rank":63,"title":"有我呢","artists":["郭一凡"]},{"rank":64,"title":"声音的隐喻","artists":["徐佳莹"]},{"rank":65,"title":"一样的月光","artists":["徐佳莹"]},{"rank":66,"title":"小胡同","artists":["郑润泽"]},{"rank":67,"title":"素颜","artists":["许嵩","何曼婷"]},{"rank":68,"title":"去北极忘记你","artists":["Gareth.T"]},{"rank":69,"title":"情歌","artists":["梁静茹"]},{"rank":70,"title":"有些","artists":["颜人中"]},{"rank":71,"title":"夏夜最后的烟火","artists":["颜人中"]},{"rank":72,"title":"慢冷 (Live)","artists":["李荣浩"]},{"rank":73,"title":"小孩","artists":["罗森涛"]},{"rank":74,"title":"沦陷","artists":["贾格JuggShots"]},{"rank":75,"title":"演员","artists":["薛之谦"]},{"rank":76,"title":"时过境迁","artists":["苏艺馨Chency"]},{"rank":77,"title":"无 意","artists":["加木","Demxntia"]},{"rank":78,"title":"我想念","artists":["汪苏泷"]},{"rank":79,"title":"多远都要在一起","artists":["G.E.M.邓紫棋"]},{"rank":80,"title":"我还想她","artists":["林俊杰"]},{"rank":81,"title":"Marry","artists":["Top Barry","INDEcompany"]},{"rank":82,"title":"如果爱忘了 (live)","artists":["汪苏泷","单依纯"]},{"rank":83,"title":"富士山下","artists":["陈奕迅"]},{"rank":84,"title":"爱情讯息","artists":["郭静"]},{"rank":85,"title":"如果可以","artists":["韦礼安"]},{"rank":86,"title":"Letting Go","artists":["蔡健雅"]},{"rank":87,"title":"你的不经意","artists":["Fozik佛子克"]},{"rank":88,"title":"我好像在哪见过你","artists":["薛之谦"]},{"rank":89,"title":"玻璃","artists":["Gareth.T"]},{"rank":90,"title":"你","artists":["郑润泽"]},{"rank":91,"title":"互删 (我走以后)","artists":["江辰"]},{"rank":92,"title":"再见太难","artists":["利得汇"]},{"rank":93,"title":"我爱你","artists":["王菲"]},{"rank":94,"title":"麦恩莉","artists":["方大同"]},{"rank":95,"title":"最佳损友","artists":["陈奕迅"]},{"rank":96,"title":"TAKE ME","artists":["G-DRAGON"]},{"rank":97,"title":"其实","artists":["薛之谦"]},{"rank":98,"title":"我爱你但是我要回家","artists":["ET","Happer","无面小生","口古口古"]},{"rank":99,"title":"知我","artists":["国风堂","哦漏"]},{"rank":100,"title":"周旋","artists":["王以太","艾热 AIR"]}]},{"name":"网易云新歌榜","url":"https://xingyuan.beer/board/netease/netease-new","captured_at":"2026-12-05T20:05:05+08:00","released_at":"","tracks":[{"rank":1,"title":"成全","artists":["江辰"]},{"rank":2,"title":"冬天又来临","artists":["罗言"]},{"rank":3,"title":"心动一半","artists":["Gareth.T"]},{"rank":4,"title":"慌啥子嘛","artists":["赵本山"]},{"rank":5,"title":"25°C","artists":["万妮达Vinida Weng"]},{"rank":6,"title":"燕子","artists":["徐佳莹"]},{"rank":7,"title":"声音的隐喻","artists":["徐佳莹"]},{"rank":8,"title":"DEPENDS","artists":["XG"]},{"rank":9,"title":"Light the night","artists":["小恐龙"]},{"rank":10,"title":"燃 (Live)","artists":["容祖儿"]},{"rank":11,"title":"百年好合","artists":["徐佳莹"]},{"rank":12,"title":"烂奇迹(不小心惹了上帝)","artists":["杨羊烊"]},{"rank":13,"title":"Kiss My Soul (I want you kiss kiss)","artists":["Viik潘唯奇"]},{"rank":14,"title":"譬如我 (枕头下发霉的梦)","artists":["洛天依Official","姜洄"]},{"rank":15,"title":"污点证人 (Live)","artists":["薛之谦"]},{"rank":16,"title":"Pale Moonlight","artists":["宋骏宇","S1ent"]},{"rank":17,"title":"纯友谊","artists":["徐佳莹"]},{"rank":18,"title":"MR.SAYLESS","artists":["THOME","黄格雷"]},{"rank":19,"title":"1000 winters","artists":["小北LinY"]},{"rank":20,"title":"Letting Go","artists":["那英","蔡健雅"]},{"rank":21,"title":"小熊","artists":["金志文"]},{"rank":22,"title":"锱铢人","artists":["徐佳莹"]},{"rank":23,"title":"装置艺术","artists":["徐佳莹"]},{"rank":24,"title":"Love is Blind (Feat. Jung Kook of BTS)","artists":["Code Kunst","Jung Kook"]},{"rank":25,"title":"白日梦醒","artists":["周太初"]},{"rank":26,"title":"Enjoy the trip","artists":["谢帝","艾志恒Asen"]},{"rank":27,"title":"走你","artists":["肖白_"]},{"rank":28,"title":"无中生有 Ex Nihilo","artists":["HOYO-MiX","當山みれい"]},{"rank":29,"title":"死神在揣着玫瑰","artists":["金金金金金"]},{"rank":30,"title":"生如歌","artists":["周深"]},{"rank":31,"title":"回到你身边 (不插电)","artists":["h3R3"]},{"rank":32,"title":"你猜","artists":["刘回"]},{"rank":33,"title":"无人知晓的我","artists":["周兴哲"]},{"rank":34,"title":"二十几","artists":["L13"]},{"rank":35,"title":"Light the night（点亮夜晚）","artists":["小恐龙"]},{"rank":36,"title":"day after day","artists":["Venoflame"]},{"rank":37,"title":"番茄花","artists":["呆呆破"]},{"rank":38,"title":"燃 (Live)","artists":["颜人中"]},{"rank":39,"title":"回声 (live)","artists":["曾沛慈"]},{"rank":40,"title":"季候风1997","artists":["曾舜晞"]},{"rank":41,"title":"爱而不得 (Live)","artists":["薛之谦","黄子弘凡"]},{"rank":42,"title":"好不容易 (live)","artists":["毛不易","曾沛慈"]},{"rank":43,"title":"晚风","artists":["鹿晗"]},{"rank":44,"title":"VOGUE (feat. Tame Impala \u0026 FKA Twigs)","artists":["Don Toliver","Tame Impala","FKA twigs"]},{"rank":45,"title":"Go Easy","artists":["Dua Lipa"]},{"rank":46,"title":"开口前 (Live)","artists":["容祖儿","薛之谦","周深","刘宇宁","黄子弘凡","希林娜依高","陈立农","喻言","蒋敦豪","王一珩OneSD","R.E.D"]},{"rank":47,"title":"Broken Melody","artists":["ljz329","王以太","饺子"]},{"rank":48,"title":"花见","artists":["黄丽玲"]},{"rank":49,"title":"这个冬天慢点冷吧","artists":["Zzh","李毅恩Lye"]},{"rank":50,"title":"City Blue","artists":["Mili"]},{"rank":51,"title":"Crazy For You","artists":["Lana Del Rey"]},{"rank":52,"title":"情绪河流","artists":["金石"]},{"rank":53,"title":"CENTERSTAGE (feat. Roy Blair)","artists":["Don Toliver","Roy Blair"]},{"rank":54,"title":"后会友期 (综艺《后会友期》片尾曲)","artists":["许飞"]},{"rank":55,"title":"The Moment You Saw Me","artists":["米卡"]},{"rank":56,"title":"NEW LIFE (feat. Ye)","artists":["Don Toliver","Kanye West"]},{"rank":57,"title":"Calico Christmas","artists":["Lana Del Rey"]},{"rank":58,"title":"Love Love Love (live)","artists":["刘耀文"]},{"rank":59,"title":"MSG (feat. SZA)","artists":["Don Toliver","SZA"]},{"rank":60,"title":"$100,000,000","artists":["Don Toliver"]},{"rank":61,"title":"2 MUCH $ (feat. THE-DREAM)","artists":["Don Toliver","2 MUCH $ (feat. THE-DREAM)"]},{"rank":62,"title":"雨落成湖泊","artists":["蟹饱王er"]},{"rank":63,"title":"王座之上","artists":["段奥娟"]},{"rank":64,"title":"42","artists":["莫文蔚","Karen Mok \u0026 The Masters"]},{"rank":65,"title":"Call your name","artists":["NCTM","SHSK","GuTs","SHaDow（影）","Vex"]},{"rank":66,"title":"K21 Cypher: 饶舌歌","artists":["蛋堡","国蛋","葛仲珊","李英宏","Leo王","春艳","李权哲","PUZZLEMAN","DJ MR.GIN","陳嫺靜","赵翊帆","方品融"]},{"rank":67,"title":"一壶沸水 (Live)","artists":["薛之谦"]},{"rank":68,"title":"特效药","artists":["江辰"]},{"rank":69,"title":"花香 (live)","artists":["Tank吕建忠","曾沛慈"]},{"rank":70,"title":"任天堂","artists":["G.E.M.邓紫棋"]},{"rank":71,"title":"该怎么写我","artists":["沈才华"]},{"rank":72,"title":"Public Figure","artists":["Lil Tjay"]},{"rank":73,"title":"不知名关系","artists":["Y55"]},{"rank":74,"title":"浪漫集结体","artists":["Ghost (王琳凯)"]},{"rank":75,"title":"很长很长的夏天","artists":["房东的猫"]},{"rank":76,"title":"最熟悉的陌生人 (live)","artists":["毛不易"]},{"rank":77,"title":"钱没得，命一条 (feat. 雾都L4WUDU \u0026 王齐铭WatchMe)","artists":["刀脚","王齐铭WatchMe","雾都L4WUDU"]},{"rank":78,"title":"Falling Down into Dreamland","artists":["塞壬唱片-MSR","MossyStone","留声音乐"]},{"rank":79,"title":"渡铃","artists":["鬼面P","洛天依Official"]},{"rank":80,"title":"嫉妒心","artists":["毛潇曼"]},{"rank":81,"title":"CRASH OUT","artists":["Herme4"]},{"rank":82,"title":"ON调","artists":["吉他张","TOYOKI"]},{"rank":83,"title":"女鞋 (Live)","artists":["颜人中"]},{"rank":84,"title":"广西仔找老婆","artists":["拾音"]},{"rank":85,"title":"有一位懂我","artists":["MC 张天赋"]},{"rank":86,"title":"落幕曲","artists":["银河小鱼"]},{"rank":87,"title":"YOLO","artists":["THOME"]},{"rank":88,"title":"爱转弯（如果你不爱我）","artists":["三官庙红白事之王"]},{"rank":89,"title":"仓央情歌","artists":["许飞"]},{"rank":90,"title":"Renegade","artists":["THE SQUAD","IVE","PUBG"]},{"rank":91,"title":"坏天气","artists":["游客j6jsy"]},{"rank":92,"title":"小妹别慌","artists":["徐晧程徐晧程","翁杰Winjay"]},{"rank":93,"title":"Cherry Candy (Edit)","artists":["Lunak"]},{"rank":94,"title":"栖息地","artists":["Fozik佛子克"]},{"rank":95,"title":"起着风","artists":["白色海岸The White Coast"]},{"rank":96,"title":"他一定很爱你 (live)","artists":["陈楚生","周传雄"]},{"rank":97,"title":"IF You","artists":["Dailog"]},{"rank":98,"title":"苦甜","artists":["XMASwu(吴骜)"]},{"rank":99,"title":"愿与缘","artists":["王赫野","茜拉"]},{"rank":100,"title":"该怎么写我","artists":["程响"]}]},{"name":"网易云飙升榜","url":"https://xingyuan.beer/board/netease/netease-rise","captured_at":"2026-12-05T20:05:05+08:00","released_at":"","tracks":[{"rank":1,"title":"燕子","artists":["徐佳莹"]},{"rank":2,"title":"声音的隐喻","artists":["徐佳莹"]},{"rank":3,"title":"乐园","artists":["沧桑Cang333","虎皮蛋","曲甲"]},{"rank":4,"title":"百年好合","artists":["徐佳莹"]},{"rank":5,"title":"纯友谊","artists":["徐佳莹"]},{"rank":6,"title":"Pale Moonlight","artists":["宋骏宇","S1ent"]},{"rank":7,"title":"装置艺术","artists":["徐佳莹"]},{"rank":8,"title":"遗失的灵魂","artists":["徐佳莹"]},{"rank":9,"title":"二十几","artists":["L13"]},{"rank":10,"title":"好不容易 (live)","artists":["毛不易","曾沛慈"]},{"rank":11,"title":"走你","artists":["肖白_"]},{"rank":12,"title":"Sorry I Don't","artists":["Kira"]},{"rank":13,"title":"Love You Till the End","artists":["PPF"]},{"rank":14,"title":"九张机","artists":["叶炫清"]},{"rank":15,"title":"VOGUE (feat. Tame Impala \u0026 FKA Twigs)","artists":["Don Toliver","Tame Impala","FKA twigs"]},{"rank":16,"title":"cant wait you","artists":["Herme4","Zy"]},{"rank":17,"title":"CENTERSTAGE (feat. Roy Blair)","artists":["Don Toliver","Roy Blair"]},{"rank":18,"title":"就让风吹啊吹","artists":["ZT"]},{"rank":19,"title":"小熊","artists":["金志文"]},{"rank":20,"title":"MSG (feat. SZA)","artists":["Don Toliver","SZA"]},{"rank":21,"title":"Calico Christmas","artists":["Lana Del Rey"]},{"rank":22,"title":"NEW LIFE (feat. Ye)","artists":["Don Toliver","Kanye West"]},{"rank":23,"title":"99","artists":["TizzyT"]},{"rank":24,"title":"成全","artists":["江辰"]},{"rank":25,"title":"2 MUCH $ (feat. THE-DREAM)","artists":["Don Toliver","2 MUCH $ (feat. THE-DREAM)"]},{"rank":26,"title":"$100,000,000","artists":["Don Toliver"]},{"rank":27,"title":"一点点喜欢","artists":["邓福如 AFÜ"]},{"rank":28,"title":"Falling Down into Dreamland","artists":["塞壬唱片-MSR","MossyStone","留声音乐"]},{"rank":29,"title":"Love is Blind (Feat. Jung Kook of BTS)","artists":["Code Kunst","Jung Kook"]},{"rank":30,"title":"江南雪","artists":["礼越"]},{"rank":31,"title":"一壶沸水 (Live)","artists":["薛之谦"]},{"rank":32,"title":"苦甜","artists":["XMASwu(吴骜)"]},{"rank":33,"title":"雨落成湖泊","artists":["蟹饱王er"]},{"rank":34,"title":"42","artists":["莫文蔚","Karen Mok \u0026 The Masters"]},{"rank":35,"title":"碎玻璃","artists":["7Sharp小朱","绵阳STAR"]},{"rank":36,"title":"Sunburn","artists":["Brian Cheng"]},{"rank":37,"title":"25°C","artists":["万妮达Vinida Weng"]},{"rank":38,"title":"很长很长的夏天","artists":["房东的猫"]},{"rank":39,"title":"他一定很爱你 (live)","artists":["陈楚生","周传雄"]},{"rank":40,"title":"布尔斯特","artists":["时光乐旅"]},{"rank":41,"title":"谢谢一辈子","artists":["成龙"]},{"rank":42,"title":"Dementia","artists":["SuperA邓艺菲","LÜCY","Demxntia","brody"]},{"rank":43,"title":"吻得太逼真","artists":["张敬轩"]},{"rank":44,"title":"SaWaDiKa","artists":["LISA"]},{"rank":45,"title":"想起你失去你","artists":["槑槑MEIMEI乐队"]},{"rank":46,"title":"那年夏天","artists":["许飞"]},{"rank":47,"title":"带我走 (live)","artists":["万妮达Vinida Weng","尤长靖"]},{"rank":48,"title":"牡丹亭","artists":["平生不晚"]},{"rank":49,"title":"阿司匹林 (Live)","artists":["王以太"]},{"rank":50,"title":"Phonekisses\u0026Can we kiss forever (Mashup Mix)","artists":["诅咒之翼·Cursewing"]},{"rank":51,"title":"坏女孩","artists":["徐良","小凌"]},{"rank":52,"title":"亚海悬城","artists":["BOBBYNOPEACE"]},{"rank":53,"title":"還好你在身邊","artists":["椅子乐团 The Chairs"]},{"rank":54,"title":"伞","artists":["江辰"]},{"rank":55,"title":"孤独的自由","artists":["san源"]},{"rank":56,"title":"time machine (feat. aren park)","artists":["mj apanay","aren park"]},{"rank":57,"title":"生如歌","artists":["周深"]},{"rank":58,"title":"PROMISE ME","artists":["陆羽","Luxx"]},{"rank":59,"title":"愿与愁","artists":["林俊杰"]},{"rank":60,"title":"我不是主角吗！","artists":["洛天依Official","肖白_","苦瓜香菜兔"]},{"rank":61,"title":"譬如我 (枕头下发霉的梦)","artists":["洛天依Official","姜洄"]},{"rank":62,"title":"降温","artists":["Zzh"]},{"rank":63,"title":"Christmas Came Early","artists":["LISA"]},{"rank":64,"title":"The Spectre Beat","artists":["Rebe11i0N"]},{"rank":65,"title":"围城","artists":["姜云升","张雪飞","Lil.Fred"]},{"rank":66,"title":"王座之上","artists":["段奥娟"]},{"rank":67,"title":"我还想她","artists":["林俊杰"]},{"rank":68,"title":"玄鸟","artists":["CashTrippy"]},{"rank":69,"title":"无人知晓的我","artists":["周兴哲"]},{"rank":70,"title":"古德寺的夏天没有蝉鸣","artists":["岁屿屿"]},{"rank":71,"title":"Alegria (Deep House)","artists":["Black"]},{"rank":72,"title":"You Exist","artists":["salem ilese"]},{"rank":73,"title":"Yours to Break","artists":["晴天吃雪糕"]},{"rank":74,"title":"Sweet Tonight 2.0","artists":["槲寄生乐队"]},{"rank":75,"title":"hate that i made you love me (live from the eternal sunshine tour)","artists":["Ariana Grande"]},{"rank":76,"title":"ME JALO","artists":["Fuerza Regida","Grupo Frontera"]},{"rank":77,"title":"Omen（博学者之怒）","artists":["DJA乐","HiLXG"]},{"rank":78,"title":"BRE@TH//LESS","artists":["澤野弘之"]},{"rank":79,"title":"How Long","artists":["Charlie Puth"]},{"rank":80,"title":"谢谢一辈子","artists":["成龙"]},{"rank":81,"title":"With","artists":["RESCENE"]},{"rank":82,"title":"Stan","artists":["Eminem","Dido"]},{"rank":83,"title":"出现又离开 (Live)","artists":["梁博"]},{"rank":84,"title":"Infinite","artists":["Valence"]},{"rank":85,"title":"坏天气","artists":["游客j6jsy"]},{"rank":86,"title":"나의 사춘기에게","artists":["脸红的思春期"]},{"rank":87,"title":"Love You Again","artists":["韦礼安","Tension"]},{"rank":88,"title":"我们万岁","artists":["陈奕迅","eason and the duo band"]},{"rank":89,"title":"Se Me Nota (Agarrame) (Prod by B-One)","artists":["Chimbala","Omega"]},{"rank":90,"title":"Whisper a Secret to Me","artists":["塞壬唱片-MSR","Adam Gubman"]},{"rank":91,"title":"猜不透","artists":["丁当"]},{"rank":92,"title":"Take Me Hand","artists":["DAISHI DANCE","Cécile Corbel"]},{"rank":93,"title":"足够","artists":["周星星"]},{"rank":94,"title":"出走颂","artists":["普阿山","MoonJellies"]},{"rank":95,"title":"FALLEN ANGEL","artists":["JENNIE"]},{"rank":96,"title":"天空之境","artists":["M3mo","失落花园_"]},{"rank":97,"title":"Prankstar (Feat. DPR IAN)","artists":["Code Kunst","DPR IAN"]},{"rank":98,"title":"愿与愁","artists":["林俊杰"]},{"rank":99,"title":"ELECTROSOULS","artists":["HARDX","NX!ZE","HRXSTAL"]},{"rank":100,"title":"The Lost Seasons","artists":["美波"]}]}],"note":"已读取 8 张音乐榜，试听状态等待实查。","sounds":[{"id":"7711745520856221714","title":"喂养回忆（剪辑版）","artist":"井迪","url":"https://www.douyin.com/music/7711745520856221714","ranks":[{"label":"抖音热歌","rank":2,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"new_entry":true,"source":"https://www.douyin.com/music/7711745520856221714","checked_at":"2026-12-05T20:37:31+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7451592644307470377","title":"谁会问我累不累（剪辑版5）","artist":"于洋","url":"https://www.douyin.com/music/7451592644307470377","ranks":[{"label":"抖音飙升","rank":1,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"new_entry":false,"source":"https://www.douyin.com/music/7451592644307470377","checked_at":"2026-12-05T20:37:31+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7613266934335408171","title":"Peach","artist":"Submerge沦陷","url":"https://www.douyin.com/music/7613266934335408171","ranks":[{"label":"抖音热歌","rank":1,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"new_entry":false,"source":"https://www.douyin.com/music/7613266934335408171","checked_at":"2026-12-05T20:37:31+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7507219580100659994","title":"Falling again （剪辑版）","artist":"Lunak","url":"https://www.douyin.com/music/7507219580100659994","ranks":[{"label":"抖音飙升","rank":2,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"new_entry":false,"source":"https://www.douyin.com/music/7507219580100659994","checked_at":"2026-12-05T20:37:31+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7500022718490839846","title":"加绒摇","artist":"罗一刻","url":"https://www.douyin.com/music/7500022718490839846","ranks":[{"label":"抖音飙升","rank":3,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"new_entry":false,"source":"https://www.douyin.com/music/7500022718490839846","checked_at":"2026-12-05T20:37:31+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7611367330401699891","title":"Starlight (氛围纯享版)","artist":"BlastW","url":"https://www.douyin.com/music/7611367330401699891","ranks":[{"label":"抖音热歌","rank":3,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"new_entry":false,"source":"https://www.douyin.com/music/7611367330401699891","checked_at":"2026-12-05T20:37:31+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7486396253049128999","title":"妹似青山一枝梅（剪辑版2）","artist":"小田儿","url":"https://www.douyin.com/music/7486396253049128999","ranks":[{"label":"抖音飙升","rank":4,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"new_entry":false,"source":"https://www.douyin.com/music/7486396253049128999","checked_at":"2026-12-05T20:37:32+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7614134406065145891","title":"ICEMAN X Timeless（5757E Remix）（剪辑版）","artist":"5757E","url":"https://www.douyin.com/music/7614134406065145891","ranks":[{"label":"抖音热歌","rank":4,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"new_entry":false,"source":"https://www.douyin.com/music/7614134406065145891","checked_at":"2026-12-05T20:37:32+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7500947992883579657","title":"九万字（我爱你苍凉双眼留有余温）","artist":"张靓颖","url":"https://www.douyin.com/music/7500947992883579657","ranks":[{"label":"抖音飙升","rank":5,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"new_entry":false,"source":"https://www.douyin.com/music/7500947992883579657","checked_at":"2026-12-05T20:37:32+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7603751861397768208","title":"失眠了","artist":"吴琳珂Moske","url":"https://www.douyin.com/music/7603751861397768208","ranks":[{"label":"抖音热歌","rank":5,"url":"https://xingyuan.beer/board/douyin/douyin-music-hot"}],"new_entry":false,"source":"https://www.douyin.com/music/7603751861397768208","checked_at":"2026-12-05T20:37:32+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7511325370465978387","title":"Echo of You（剪辑版）","artist":"蓝爵醺调","url":"https://www.douyin.com/music/7511325370465978387","ranks":[{"label":"抖音飙升","rank":6,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"new_entry":false,"source":"https://www.douyin.com/music/7511325370465978387","checked_at":"2026-12-05T20:37:32+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7451815644134639651","title":"笑一笑没烦恼（副歌）","artist":"小琢","url":"https://www.douyin.com/music/7451815644134639651","ranks":[{"label":"抖音飙升","rank":7,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"new_entry":false,"source":"https://www.douyin.com/music/7451815644134639651","checked_at":"2026-12-05T20:37:33+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null},{"id":"7507601606154767123","title":"亲爱的你啊（徐远书剪辑版）","artist":"徐远书","url":"https://www.douyin.com/music/7507601606154767123","ranks":[{"label":"抖音飙升","rank":8,"url":"https://xingyuan.beer/board/douyin/douyin-music-rise"}],"new_entry":false,"source":"https://www.douyin.com/music/7507601606154767123","checked_at":"2026-12-05T20:37:34+08:00","metric":"抖音原声累计使用人数","count":null,"posts":[],"post_count":0,"latest":null,"window":null}]},"topics":{"items":[],"boards":[{"name":"抖音热点榜","url":"https://douyinhuo.cn/api/data?platform=douyin\u0026limit=12","captured_at":"2026-12-05T20:26:15+08:00","items":[{"rank":1,"title":"隧道内起火应该怎么办","url":"https://www.douyin.com/hot/2782384"},{"rank":2,"title":"东北没有让人失望的冬天","url":"https://www.douyin.com/hot/2782699"},{"rank":3,"title":"世界最快高铁列车完成设计定型","url":"https://www.douyin.com/hot/2782507"},{"rank":4,"title":"林树扶贫陈赫豪取七连撤","url":"https://www.douyin.com/hot/2782567"},{"rank":5,"title":"看不出化了妆的伪素颜","url":"https://www.douyin.com/hot/2782316"},{"rank":6,"title":"玩三角洲需要改掉的坏习惯","url":"https://www.douyin.com/hot/2782521"},{"rank":7,"title":"抖音商城双12省心好券来了","url":"https://www.douyin.com/hot/2781961"},{"rank":8,"title":"火旺动画开播","url":"https://www.douyin.com/hot/2782789"},{"rank":9,"title":"方圆脸韩系上镜妆","url":"https://www.douyin.com/hot/2782793"},{"rank":10,"title":"冷都女妆容的韩系御姐味拉满了","url":"https://www.douyin.com/hot/2782798"},{"rank":11,"title":"阿尔山冬日不冻河奇景","url":"https://www.douyin.com/hot/2779484"},{"rank":12,"title":"当心“流感”谣言换马甲","url":"https://www.douyin.com/hot/2783231"}]},{"name":"抖音挑战榜","url":"https://xingyuan.beer/board/douyin/douyin-challenge","captured_at":"2026-12-05T20:05:05+08:00","items":[{"rank":1,"title":"明星工作室都开始叮铃铃了","url":"https://www.douyin.com/search/%E6%98%8E%E6%98%9F%E5%B7%A5%E4%BD%9C%E5%AE%A4%E9%83%BD%E5%BC%80%E5%A7%8B%E5%8F%AE%E9%93%83%E9%93%83%E4%BA%86","audio_url":"https://www.douyin.com/music/7371083962489309971"},{"rank":2,"title":"一个人孤独的自由","url":"https://www.douyin.com/search/%E4%B8%80%E4%B8%AA%E4%BA%BA%E5%AD%A4%E7%8B%AC%E7%9A%84%E8%87%AA%E7%94%B1","audio_url":"https://www.douyin.com/music/7708582370365999155"},{"rank":3,"title":"星期六是蓝色的怎么说呢","url":"https://www.douyin.com/search/%E6%98%9F%E6%9C%9F%E5%85%AD%E6%98%AF%E8%93%9D%E8%89%B2%E7%9A%84%E6%80%8E%E4%B9%88%E8%AF%B4%E5%91%A2","audio_url":"https://www.douyin.com/music/7712780707261008659"},{"rank":4,"title":"叮铃铃一响硬照出场","url":"https://www.douyin.com/search/%E5%8F%AE%E9%93%83%E9%93%83%E4%B8%80%E5%93%8D%E7%A1%AC%E7%85%A7%E5%87%BA%E5%9C%BA","audio_url":"https://www.douyin.com/music/7371083962489309971"},{"rank":5,"title":"螃蟹舞手势舞挑战","url":"https://www.douyin.com/search/%E8%9E%83%E8%9F%B9%E8%88%9E%E6%89%8B%E5%8A%BF%E8%88%9E%E6%8C%91%E6%88%98","audio_url":"https://www.douyin.com/music/7715033229891324710"},{"rank":6,"title":"没天赋的我也在开花","url":"https://www.douyin.com/search/%E6%B2%A1%E5%A4%A9%E8%B5%8B%E7%9A%84%E6%88%91%E4%B9%9F%E5%9C%A8%E5%BC%80%E8%8A%B1","audio_url":"https://www.douyin.com/music/7715003131603569450"},{"rank":7,"title":"你说的我不够温柔","url":"https://www.douyin.com/search/%E4%BD%A0%E8%AF%B4%E7%9A%84%E6%88%91%E4%B8%8D%E5%A4%9F%E6%B8%A9%E6%9F%94","audio_url":"https://www.douyin.com/music/7713954668933614390"},{"rank":8,"title":"北风北风变成了赛跑的小孩","url":"https://www.douyin.com/search/%E5%8C%97%E9%A3%8E%E5%8C%97%E9%A3%8E%E5%8F%98%E6%88%90%E4%BA%86%E8%B5%9B%E8%B7%91%E7%9A%84%E5%B0%8F%E5%AD%A9","audio_url":"https://www.douyin.com/music/7713603454333225738"},{"rank":9,"title":"也是看到小鸡跳团舞了","url":"https://www.douyin.com/search/%E4%B9%9F%E6%98%AF%E7%9C%8B%E5%88%B0%E5%B0%8F%E9%B8%A1%E8%B7%B3%E5%9B%A2%E8%88%9E%E4%BA%86","audio_url":"https://www.douyin.com/music/7709849173436287770"},{"rank":10,"title":"教室黑板拍照氛围感拉满","url":"https://www.douyin.com/search/%E6%95%99%E5%AE%A4%E9%BB%91%E6%9D%BF%E6%8B%8D%E7%85%A7%E6%B0%9B%E5%9B%B4%E6%84%9F%E6%8B%89%E6%BB%A1","audio_url":"https://www.douyin.com/music/7712723944670890815"}]},{"name":"抖音挑战榜 · 原站抽查","url":"https://www.douyin.com/search/%E5%8F%AE%E9%93%83%E9%93%83%E4%B8%80%E5%93%8D%E7%A1%AC%E7%85%A7%E5%87%BA%E5%9C%BA","captured_at":"2026-12-05T20:39:42+08:00","items":[{"rank":3,"title":"叮铃铃一响硬照出场","url":"https://www.douyin.com/search/%E5%8F%AE%E9%93%83%E9%93%83%E4%B8%80%E5%93%8D%E7%A1%AC%E7%85%A7%E5%87%BA%E5%9C%BA","evidence":"页面显示话题热度 801.2 万，标注 6 小时前"}]}],"note":"榜单显示当前排名，涉及的原声可从对应话题打开。 「叮铃铃一响硬照出场」可参考用铃声卡第一拍做乐器入画或演唱切镜。"},"videos":{"items":[{"title":"《九张机》吉他弹唱 · “还记得前生盟誓”","author":"柳姗娜_十安","published_at":"2026-12-03T17:16:00+08:00","url":"https://www.douyin.com/video/7715004169770156987","likes":3942,"comments":80,"saves":320,"shares":260,"reason":"发布两天获 3,942 赞。单人吉他伴奏和约 25 秒的唱段，适合参考短版弹唱。","checked_at":"2026-12-05T20:39:42+08:00","status":"new"},{"title":"《红尘客栈》吉他指弹","author":"蒋吉他","published_at":"2026-12-01T17:18:00+08:00","url":"https://www.douyin.com/video/7712718271568465187","likes":4134,"comments":196,"saves":1648,"shares":320,"reason":"已获 1,648 次收藏。标准调弦、无需变调夹，可参考把熟悉的副歌改成短指弹。","checked_at":"2026-12-05T20:39:42+08:00","status":"new"},{"title":"晚自习下课挑战惊艳戏腔《青衣》我为你唱一曲～快来听","author":"我是娴紫Melody","published_at":"2026-12-03T21:54:41+08:00","checked_at":"2026-12-05T20:37:31.338109+08:00","url":"https://www.bilibili.com/video/BV1SUkkzZE6y/","reason":"B 站综合热门 #29。可参考戏腔的呈现形式。","source_url":"https://www.bilibili.com/v/popular/all","status":"reviewed","likes":91560,"comments":1413,"saves":17157,"shares":635},{"title":"《我乘着风飞过来》素不相识的网友一人一句","author":"别叫我虚哥Echo","published_at":"2026-12-01T19:36:43+08:00","checked_at":"2026-12-05T20:32:52.893073+08:00","url":"https://www.bilibili.com/video/BV1Mr1ezGEva/","reason":"飞瓜 B 站音乐日榜 #2，当日新增播放 59.8万。可参考一人一句的呈现形式。","source_url":"https://bz.feigua.cn/ranking/DailyHotVideoV2/20261204/1/8.html","status":"new","likes":511069,"comments":12095,"saves":165789,"shares":14179}],"note":"本轮从抖音原帖同一时点核齐 2 条音乐作品的点赞、评论、收藏和分享。B 站作品取数时间见各条。"},"sources":[{"label":"抖音热榜","url":"https://www.douyin.com/share/billboard"},{"label":"抖音挑战榜","url":"https://xingyuan.beer/board/douyin/douyin-challenge"},{"label":"断网补全计划","url":"https://api.bilibili.com/x/polymer/web-space/seasons_archives_list?mid=646732586\u0026season_id=1737772\u0026sort_reverse=true\u0026page_num=1\u0026page_size=10"},{"label":"梗Book","url":"https://www.gengbook.com/feed.php"},{"label":"抖音热点榜榜单数据","url":"https://douyinhuo.cn/api/data?platform=douyin\u0026limit=12"},{"label":"抖音挑战榜榜单数据","url":"https://xingyuan.beer/board/douyin/douyin-challenge"}],"notes":["断网补全计划：已读取，待核原帖。","梗Book：已读取，待核原帖。"]}],"theme":{"preset":"tavern","density":"comfortable","layout":"columns","font":"ink"}}</script>
+<script>
+(() => {
+  'use strict';
+
+  const byId = (id) => document.getElementById(id);
+  const payload = JSON.parse(byId('workbench-data').textContent);
+  const reports = payload.reports.slice().sort((left, right) => right.date.localeCompare(left.date));
+  const ids = ['music', 'topics', 'video'];
+  const categories = {multi: '多榜热门', rising: '飙升与新进', bgm: '配乐 BGM'};
+  const themeFields = ['preset', 'density', 'layout', 'font', 'accent'];
+  const themeChoices = {preset: ['tavern', 'xiaowu', 'paper'], density: ['comfortable', 'compact'], layout: ['columns', 'stacked'], font: ['ink', 'system']};
+  const presetAccent = {tavern: '#913e2a', xiaowu: '#ffca2b', paper: '#855323'};
+  const tabs = ids.map((id) => byId('tab-' + id));
+  const dateChoice = byId('date-choice');
+  const older = byId('older');
+  const newer = byId('newer');
+  let activeDay;
+  let activePane;
+
+  function el(tag, className, contents) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (contents !== undefined && contents !== null) node.textContent = contents;
+    return node;
+  }
+
+  function link(url, name, className) {
+    try {
+      const destination = new URL(url);
+      if (!['http:', 'https:'].includes(destination.protocol) || destination.username || destination.password) {
+        return el('span', '', name);
+      }
+      const item = el('a', className, name);
+      item.href = destination.href;
+      item.target = '_blank';
+      item.rel = 'noopener noreferrer';
+      return item;
+    } catch {
+      return el('span', '', name);
+    }
+  }
+
+  function showDateTime(value, prefix = '') {
+    if (!value) return '';
+    const rendered = String(value).replace('T', ' ').replace(/(?:Z|[+-]\d{2}:\d{2})$/, '');
+    return prefix + rendered.replace(/(\d{2}:\d{2}):\d{2}(?:\.\d+)?$/, '$1');
+  }
+
+  function displayCount(value) {
+    return typeof value === 'number' ? value.toLocaleString('zh-CN') : String(value ?? '');
+  }
+
+  function header(title, report, count) {
+    const heading = el('header', 'section-head');
+    heading.append(el('h2', '', title), el('p', 'meta', count + (report.updated_at ? ' · ' + showDateTime(report.updated_at, '复跑 ') : '')));
+    return heading;
+  }
+
+  function addNote(target, text) {
+    if (text) target.append(el('p', 'note', text));
+  }
+
+  function songCard(item) {
+    const row = el('li');
+    const identity = el('div');
+    identity.append(el('h4', '', item.title), el('p', 'meta', item.artist));
+    const top = el('header', 'row-title');
+    top.append(identity);
+    const played = item.playback === 'verified' || item.playback === 'earlier';
+    if (item.url) {
+      top.append(link(item.url, item.action || (played ? '试听' : '曲目页'), 'song-action' + (played ? ' heard' : '')));
+    }
+    row.append(top);
+    if (item.ranks?.length) {
+      const evidence = el('p', 'ranks');
+      item.ranks.forEach(({label, rank, url}, index) => {
+        if (index) evidence.append(' · ');
+        evidence.append(link(url, label + (rank ? ' #' + rank : '')));
+      });
+      row.append(evidence);
+    }
+    if (item.summary) row.append(el('p', 'song-detail', item.summary));
+    const tested = {verified: '本轮实播', earlier: '此前实播', unchecked: '未实播'};
+    row.append(el('p', 'playback' + (played ? ' heard' : ''), tested[item.playback] || tested.unchecked));
+    return row;
+  }
+
+  function group(key, title, items) {
+    const surface = el('section', 'card');
+    surface.id = 'category-' + key;
+    const heading = el('header', 'group-head');
+    heading.append(el('h3', '', title), el('span', 'meta', items.length + ' 首'));
+    surface.append(heading);
+    if (items.length) {
+      const list = el('ul', 'ranked');
+      list.append(...items.map(songCard));
+      surface.append(list);
+    } else {
+      surface.append(el('p', 'empty', '本期暂无符合条件的曲目。'));
+    }
+    return surface;
+  }
+
+  function chartDrawer(charts) {
+    const details = el('details', 'chart-box card');
+    const summary = el('summary', '', '展开全部榜单');
+    const total = charts.reduce((count, chart) => count + chart.tracks.length, 0);
+    summary.append(el('span', 'meta', total + ' 条排名'));
+    const content = el('div', 'chart-content');
+    const toolbar = el('div', 'range-controls');
+    const select = el('select', 'control');
+    select.setAttribute('aria-label', '选择榜单');
+    charts.forEach((chart, index) => {
+      const option = el('option', '', chart.name);
+      option.value = String(index);
+      select.append(option);
+    });
+    const search = el('input', 'control');
+    search.type = 'search';
+    search.placeholder = '搜歌名或歌手';
+    search.setAttribute('aria-label', '搜索当前榜单');
+    const caption = el('p', 'meta chart-caption');
+    const list = el('ol', 'chart-tracks');
+    const result = el('p', 'meta');
+    result.setAttribute('role', 'status');
+    toolbar.append(select, search);
+    content.append(toolbar, caption, list, result);
+    details.append(summary, content);
+
+    function draw() {
+      const chart = charts[Number(select.value)];
+      const key = search.value.trim().toLocaleLowerCase();
+      caption.replaceChildren();
+      const release = showDateTime(chart.released_at, '榜期 ');
+      const collected = showDateTime(chart.captured_at, '采集 ');
+      caption.append([release, collected].filter(Boolean).join(' · '));
+      if (chart.url) caption.append(' ', link(chart.url, '榜单来源', 'ext'));
+      const matching = chart.tracks.filter((row) => !key || [row.title, ...row.artists].join(' ').toLocaleLowerCase().includes(key));
+      list.replaceChildren(...matching.map((row) => {
+        const rank = el('li');
+        const track = el('span', '', row.title);
+        if (row.artists.length) track.append(el('small', 'meta', ' · ' + row.artists.join('、')));
+        rank.append(el('span', 'chart-rank', row.rank), track);
+        return rank;
+      }));
+      list.setAttribute('aria-label', chart.name);
+      result.textContent = key ? '找到 ' + matching.length + ' 条，共 ' + chart.tracks.length + ' 条' : '共 ' + chart.tracks.length + ' 条';
+    }
+    select.addEventListener('change', draw);
+    search.addEventListener('input', draw);
+    draw();
+    return details;
+  }
+
+  function soundCard(item, report) {
+    const row = el('li', 'sound-row');
+    const heading = el('header', 'row-title');
+    const identity = el('div');
+    identity.append(el('h4', '', item.title), el('p', 'meta', item.artist));
+    heading.append(identity, link(item.url, '原声及同款', 'song-action'));
+    row.append(heading);
+    const ranks = el('p', 'ranks');
+    item.ranks.forEach((entry, index) => {
+      if (index) ranks.append(' · ');
+      ranks.append(link(entry.url, entry.label + ' #' + entry.rank));
+    });
+    if (item.new_entry) ranks.append(' · 本期新上榜');
+    row.append(ranks);
+
+    const reading = el('div', 'sound-reading');
+    const window = item.window;
+    let label = '近 24 小时新增待核';
+    if (window) {
+      const amount = displayCount(Math.abs(window.change));
+      label = window.change < 0 ? '累计读数回落 ' + amount
+        : '近 24 小时新增 +' + amount;
+    }
+    reading.append(el('strong', window ? 'sound-delta' : '', label));
+    if (item.count !== null) {
+      reading.append(el('span', 'meta', '累计 ' + displayCount(item.count) + ' 人使用'));
+    } else if (item.latest) {
+      reading.append(el('span', 'meta', '最近读数 ' + displayCount(item.latest.count) + ' 人使用 · '
+        + showDateTime(item.latest.checked_at)));
+    }
+    reading.append(el('span', 'meta', soundStatus(item, report)));
+    row.append(reading);
+    const time = window
+      ? [showDateTime(window.before_at), showDateTime(item.checked_at)].join(' → ')
+        + ' · 间隔 ' + Math.floor(window.minutes / 60) + ' 小时 ' + (window.minutes % 60) + ' 分钟'
+      : showDateTime(item.checked_at, '尝试读取 ') + ' · '
+        + (item.count === null ? '网页暂缺可核对的累计使用人数' : '已存基线，待取得约 24 小时的对照读数');
+    row.append(el('p', 'meta', time));
+    if (item.posts.length) {
+      row.append(el('p', 'meta', '近 24 小时已核同款样本 ' + item.post_count + ' 条'));
+      const items = el('ul', 'sound-posts');
+      for (const post of item.posts) {
+        const example = el('li');
+        example.append(link(post.url, post.title, 'ext'),
+          el('p', 'meta', post.author + ' · ' + showDateTime(post.published_at)));
+        items.append(example);
+      }
+      row.append(items);
+    } else {
+      row.append(el('p', 'meta', '近 24 小时同款待核'));
+    }
+    return row;
+  }
+
+  function soundPanel(items, report) {
+    const surface = el('section', 'card sound-section');
+    surface.id = 'original-sounds';
+    const heading = el('header', 'group-head');
+    const compared = items.filter((item) => item.window).length;
+    heading.append(el('h3', '', '抖音原声 · 近 24 小时'),
+      el('span', 'meta', items.length + ' 个候选 · ' + compared + ' 个有对照'));
+    surface.append(heading, el('p', 'sound-intro',
+      '按音频 ID 对比累计使用人数，标出两次读数的时间。同款样本按音频 ID 和发布日期核对。'));
+    if (!items.length) return surface;
+    const list = el('ul', 'sound-list');
+    list.append(...items.slice(0, 5).map(item => soundCard(item, report)));
+    surface.append(list);
+    if (items.length > 5) {
+      const more = el('details', 'sound-overflow');
+      const remaining = el('ul', 'sound-list');
+      remaining.append(...items.slice(5).map(item => soundCard(item, report)));
+      more.append(el('summary', '', '展开其余 ' + (items.length - 5) + ' 个原声'), remaining);
+      surface.append(more);
+    }
+    return surface;
+  }
+
+  function drawMusic(report) {
+    const {music} = report;
+    const groups = Object.entries(categories);
+    const total = groups.reduce((sum, [key]) => sum + (music.groups[key] || []).length, 0);
+    const title = header('热门音乐', report, total + ' 首精选 · ' + music.charts.length + ' 张榜');
+    const mobile = el('nav', 'mobile-groups');
+    mobile.setAttribute('aria-label', '音乐精选分类');
+    const grid = el('div', 'music-grid');
+    for (const [key, label] of groups) {
+      const jump = el('a', '', label);
+      jump.href = '#category-' + key;
+      jump.addEventListener('click', (event) => {
+        event.preventDefault();
+        byId('category-' + key).scrollIntoView();
+      });
+      mobile.append(jump);
+      grid.append(group(key, label, music.groups[key] || []));
+    }
+    const panel = byId('music');
+    panel.replaceChildren(title, byId('music-sources-template').content.cloneNode(true));
+    if (Array.isArray(music.sounds)) panel.append(soundPanel(music.sounds, report));
+    panel.append(mobile, grid);
+    if (music.charts.length) panel.append(chartDrawer(music.charts));
+    addNote(panel, music.note);
+    return total;
+  }
+
+  function topicBoard(board) {
+    const surface = el('section', 'card');
+    const heading = el('header', 'group-head');
+    const meta = el('p', 'meta', showDateTime(board.captured_at, '采集 '));
+    meta.append(' · ', link(board.url, '榜单来源', 'ext'));
+    heading.append(el('h3', '', board.name), meta);
+    const list = el('ol', 'topic-board-list');
+    for (const item of board.items) {
+      const row = el('li');
+      const title = el('div');
+      title.append(link(item.url, item.title, 'ext'));
+      if (item.evidence) title.append(el('p', 'meta', item.evidence));
+      row.append(el('span', 'chart-rank', item.rank), title);
+      if (item.audio_url) row.append(link(item.audio_url, '原声页', 'song-action'));
+      list.append(row);
+    }
+    surface.append(heading, list);
+    return surface;
+  }
+
+  function drawTopics(report) {
+    const {topics} = report;
+    const panel = byId('topics');
+    const boards = topics.boards || [];
+    const count = boards.reduce((total, board) => total + board.items.length, 0);
+    const summary = count ? count + ' 条榜单排名 · ' + topics.items.length + ' 条已核代表作' : topics.items.length + ' 条';
+    panel.replaceChildren(header('每日热门话题', report, summary));
+    if (boards.length) {
+      const grid = el('div', 'topic-boards');
+      grid.append(...boards.map(topicBoard));
+      panel.append(grid);
+    }
+    if (topics.items.length) {
+      const list = el('ul', 'topic-list card');
+      for (const item of topics.items) {
+        const title = el('h3', 'topic-name');
+        title.append(link(item.url, item.title, 'ext'));
+        const intro = el('div');
+        intro.append(title, el('p', 'meta reason', item.reason));
+        const stats = el('div', 'topic-aside');
+        if (item.likes !== null && item.likes !== undefined && item.likes !== '') {
+          const count = el('p', 'topic-count', displayCount(item.likes));
+          count.append(el('small', '', ' 赞'));
+          stats.append(count);
+        }
+        const timing = [item.extra, showDateTime(item.published_at, '发布 '), showDateTime(item.checked_at, '核对 ')].filter(Boolean);
+        stats.append(el('p', 'meta', timing.join(' · ')));
+        const row = el('li');
+        row.append(intro, stats);
+        list.append(row);
+      }
+      panel.append(list);
+    }
+    if (boards.length || topics.items.length) {
+      addNote(panel, topics.note);
+    } else {
+      panel.append(el('p', 'card empty', topics.note || '本期暂无已核话题。'));
+    }
+    return count || topics.items.length;
+  }
+
+  function hasFourMetrics(item) {
+    return ['likes', 'comments', 'saves', 'shares'].every((key) => item[key] !== undefined && item[key] !== null && item[key] !== '');
+  }
+
+  function postKey(url) {
+    try {
+      const {protocol, hostname, pathname} = new URL(url);
+      if (protocol === 'https:' || protocol === 'http:') return hostname + pathname.replace(/\/$/, '');
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  const trialType = 'music-hotspot-trial';
+  const trialStorage = 'music-hotspot-trial-v1';
+  let lastTrial = null;
+  try {
+    const stored = JSON.parse(localStorage.getItem(trialStorage));
+    if (stored?.type === trialType && stored.version === 1) lastTrial = stored;
+  } catch {
+    // The selected plan can still be sent when storage is disabled.
+  }
+
+  function makeTrialEditor(report) {
+    const panel = el('section', 'trial-editor');
+    panel.hidden = true;
+    const title = el('h3', '', '今晚试唱单');
+    const form = el('form');
+    const song = el('input', 'control');
+    const cue = el('input', 'control');
+    song.maxLength = 120;
+    cue.maxLength = 160;
+    song.required = cue.required = true;
+    cue.placeholder = '填写起唱句或副歌位置';
+    const songLabel = el('label', '', '歌名');
+    const cueLabel = el('label', '', '试唱段落');
+    songLabel.append(song);
+    cueLabel.append(cue);
+    const sync = el('button', 'control', '同步到直播录制');
+    sync.type = 'submit';
+    form.append(songLabel, cueLabel, sync);
+    const fallback = el('button', 'control trial-download', '下载试唱单');
+    fallback.type = 'button';
+    const feedback = el('p', 'meta');
+    feedback.setAttribute('role', 'status');
+    panel.append(title, form, feedback, fallback);
+
+    let selection;
+    function edit(plan, focus = false) {
+      selection = plan;
+      song.value = plan.song;
+      cue.value = plan.cue;
+      panel.hidden = false;
+      feedback.replaceChildren('参考 ', link(plan.sourceUrl, plan.referenceTitle, 'ext'));
+      if (focus) {
+        const field = cue.value ? song : cue;
+        field.focus();
+        panel.scrollIntoView({block: 'nearest'});
+      }
+    }
+    if (lastTrial?.reportDate === report.date) edit(lastTrial);
+
+    function collectPlan() {
+      const songName = song.value.trim();
+      const section = cue.value.trim();
+      if (!selection || !songName || !section) {
+        feedback.textContent = '请填写歌名和试唱段落。';
+        return;
+      }
+      return {...selection, type: trialType, version: 1, reportDate: report.date,
+        song: songName, cue: section, pickedAt: new Date().toISOString()};
+    }
+    fallback.addEventListener('click', () => {
+      const plan = collectPlan();
+      if (plan) saveJson('试唱单-' + plan.song.replace(/[\\/]/g, '-') + '.json', plan);
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const plan = collectPlan();
+      if (!plan) return;
+      const destination = new URL('liveroomrecorder://trial/sync');
+      destination.searchParams.set('plan', JSON.stringify(plan));
+      if (destination.href.length > 16000) {
+        feedback.textContent = '试唱单链接过长，请缩短歌名或唱段后再同步。';
+        return;
+      }
+      lastTrial = plan;
+      try {
+        localStorage.setItem(trialStorage, JSON.stringify(plan));
+      } catch {
+        // Sending the plan is independent of browser storage.
+      }
+      feedback.textContent = '已请求打开直播录制 App，收到后会显示歌名和唱段。';
+      window.location.href = destination.href;
+    });
+
+    return {panel, pick(item, sound) {
+      const titleSong = item.title.match(/《([^》]+)》/)?.[1];
+      const quotedCue = item.title.match(/[“「]([^”」]+)[”」]/)?.[1];
+      const suggestedCue = quotedCue ? '从「' + quotedCue + '」起唱'
+        : /副歌/.test(item.reason) ? '副歌' : '';
+      const saved = lastTrial?.reportDate === report.date && lastTrial.sourceUrl === item.url ? lastTrial : null;
+      edit(saved ?? {song: titleSong || sound?.title || item.title, cue: suggestedCue,
+        sourceUrl: item.url, referenceTitle: item.title, versionLabel: sound?.title || item.title,
+        author: item.author, checkedAt: item.checked_at}, true);
+    }};
+  }
+
+  const cabinStorage = 'music-hotspot-cabin-v1';
+  const cabinModes = [['all', '看全部'], ['guitar', '一人一把吉他'], ['solo', '一人清唱'], ['group', '两人及以上']];
+  const knownSetups = {
+    'www.douyin.com/video/7715004169770156987': ['guitar', '1 人 · 吉他 · 手机', '固定机位，从「还记得前生盟誓」起唱。先试 20–30 秒。'],
+    'www.douyin.com/video/7712718271568465187': ['guitar', '1 人 · 吉他 · 手机', '用熟悉的副歌做短指弹，手机靠近琴身收音。'],
+    'www.bilibili.com/video/BV1SUkkzZE6y': ['solo', '1 人 · 手机', '可在小屋试拍清唱版，先挑一句能突出戏腔的唱段。'],
+    'www.bilibili.com/video/BV1Mr1ezGEva': ['group', '2 人以上 · 手机', '每人唱一句，同一段旋律接力。先约定换人的拍子。'],
+  };
+  let cabin = {mode:'all', watch:{}, notes:{}};
+  try {
+    const saved = JSON.parse(localStorage.getItem(cabinStorage));
+    if (saved && typeof saved === 'object') cabin = {...cabin, ...saved};
+    if (!cabinModes.some(([key]) => key === cabin.mode)) cabin.mode = 'all';
+    if (!cabin.watch || typeof cabin.watch !== 'object' || Array.isArray(cabin.watch)) cabin.watch = {};
+    if (!cabin.notes || typeof cabin.notes !== 'object' || Array.isArray(cabin.notes)) cabin.notes = {};
+  } catch {
+    // Keep the filters usable even if browser storage is disabled.
+  }
+
+  function saveCabin() {
+    try {
+      localStorage.setItem(cabinStorage, JSON.stringify(cabin));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function productionSetup(item) {
+    const known = knownSetups[postKey(item.url)];
+    if (known) return known;
+    const description = item.title + ' ' + item.reason;
+    if (/接力|一人一句|轮唱|两人合唱|多人合唱|双人/.test(description)) {
+      return ['group', '2 人以上 · 手机', '先约好每人负责哪一句，再用同一机位试一轮。'];
+    }
+    if (/吉他(?:弹唱|指弹|独奏)|单人吉他|自弹自唱/.test(description)) {
+      return ['guitar', '1 人 · 吉他 · 手机', '固定机位，先试弹唱或指弹里最熟悉的一句。'];
+    }
+    if (/清唱|无伴奏/.test(description)) {
+      return ['solo', '1 人 · 手机', '找安静角落，先用一镜到底试唱一句。'];
+    }
+    return ['unknown', '器材和人数待核', '打开原帖，确认小屋现有的人手和设备能否完成。'];
+  }
+
+  function comparableWindow(sound) {
+    const minutes = sound?.window?.minutes;
+    const change = sound?.window?.change;
+    return Number.isFinite(change) && minutes >= 1395 && minutes <= 1485 ? change : null;
+  }
+
+  function soundStatus(sound, report) {
+    const change = comparableWindow(sound);
+    if (change === null || change < 0) return change < 0 ? '累计读数回落，待核' : '待复查';
+    const prior = reports.find(day => day.date < report.date && (day.music.sounds || []).some(item =>
+      item.id === sound.id && item.metric === sound.metric && item.source === sound.source &&
+      item.checked_at !== sound.checked_at && comparableWindow(item) >= 0 && comparableWindow(item) !== null));
+    const previous = prior?.music.sounds.find(item => item.id === sound.id && item.metric === sound.metric &&
+      item.source === sound.source && item.checked_at !== sound.checked_at &&
+      comparableWindow(item) !== null && comparableWindow(item) >= 0);
+    if (!previous) return change > 0 ? '本期使用量增加' : '本期持平';
+    const delta = comparableWindow(previous);
+    if (change < delta * .8) return '增速回落';
+    if (change > 0 && delta === 0) return '刚起来';
+    return change > 0 ? '仍有新增' : '本期持平';
+  }
+
+  function renderTakeNotes(item, alert) {
+    const disclosure = el('details', 'cabin-notes');
+    disclosure.append(el('summary', '', '记录原帖时间点'));
+    const form = el('form', 'cabin-time-form');
+    const key = postKey(item.url);
+    const fields = [['opening', '开口'], ['chorus', '进副歌'], ['cut', '切镜']];
+    for (const [name, label] of fields) {
+      const field = el('input', 'control');
+      field.name = name;
+      field.placeholder = '如 00:03';
+      field.maxLength = 8;
+      field.value = cabin.notes[key]?.[name] || '';
+      const row = el('label', '', label);
+      row.append(field);
+      form.append(row);
+    }
+    const save = el('button', 'control', '保存标注');
+    save.type = 'submit';
+    const status = el('p', 'meta');
+    status.setAttribute('role', 'status');
+    form.append(save, status);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const values = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, value.trim()]));
+      if (Object.values(values).some(value => value && !/^\d{1,3}:[0-5]\d$/.test(value))) {
+        status.textContent = '请用分:秒，例如 01:08。';
+        return;
+      }
+      if (Object.values(values).some(Boolean)) cabin.notes[key] = values;
+      else delete cabin.notes[key];
+      status.textContent = saveCabin() ? '标注已保存。' : '标注保留在当前页面。';
+      alert.textContent = status.textContent;
+    });
+    disclosure.append(form);
+    return disclosure;
+  }
+
+  function postEvidence(report, key) {
+    const observed = [];
+    const seen = new Set();
+    for (const day of reports) {
+      if (day.date > report.date) continue;
+      const item = day.videos.items.find(video => postKey(video.url) === key && hasFourMetrics(video));
+      if (!item || seen.has(item.checked_at)) continue;
+      seen.add(item.checked_at);
+      observed.push(item);
+    }
+    return observed;
+  }
+
+  function drawWatch(report, leadKeys, section) {
+    section.querySelector('.cabin-watch')?.remove();
+    const entries = Object.entries(cabin.watch);
+    if (!entries.length) return;
+    const shelf = el('details', 'cabin-watch');
+    shelf.append(el('summary', '', '继续观察 · ' + entries.length + ' 条'));
+    const list = el('ul', 'cabin-watch-list');
+    for (const [key, saved] of entries.reverse()) {
+      if (!saved?.url) continue;
+      const reads = postEvidence(report, key);
+      const latest = reads[0];
+      const old = reads[1];
+      const item = el('li');
+      item.append(link(saved.url, saved.title, 'ext'));
+      let evidence = '所选日报暂无更新，保留收藏时的参考原帖。';
+      if (latest) {
+        const first = reads.at(-1);
+        const firstObserved = '首次收录 ' + showDateTime(first.checked_at);
+        const lastObserved = '最近核对 ' + showDateTime(latest.checked_at);
+        const change = Number.isInteger(latest.likes) && Number.isInteger(old?.likes) ? latest.likes - old.likes : null;
+        evidence = [firstObserved, lastObserved, change === null ? '待复查' :
+          '较 ' + showDateTime(old.checked_at) + ' 点赞 ' + (change > 0 ? '+' : '') + displayCount(change)].join(' · ');
+        if (leadKeys.has(key)) evidence = '已达到优先拍证据门槛 · ' + evidence;
+      }
+      item.append(el('p', 'meta', evidence));
+      const unwatch = el('button', 'control', '移出观察');
+      unwatch.type = 'button';
+      unwatch.addEventListener('click', () => {
+        delete cabin.watch[key];
+        saveCabin();
+        drawShootPriority(report, true);
+      });
+      item.append(unwatch);
+      list.append(item);
+    }
+    shelf.append(list);
+    section.append(shelf);
+    return shelf;
+  }
+
+  function drawShootPriority(report, reopenWatch = false) {
+    const section = byId('shoot-priority');
+    const heading = el('header', 'shoot-head');
+    const title = el('h2', '', '今天优先拍');
+    title.id = 'shoot-title';
+    heading.append(title, el('span', 'meta', showDateTime(report.updated_at, '日报更新 ')));
+    section.replaceChildren(heading);
+    section.hidden = false;
+    const trial = makeTrialEditor(report);
+
+    const hour = 3600000;
+    const asOf = Date.parse(report.updated_at);
+    const ages = (time) => (asOf - Date.parse(time)) / hour;
+    const recent = (time, hours) => ages(time) >= 0 && ages(time) <= hours;
+    const videos = report.videos.items.filter(item => hasFourMetrics(item) &&
+      recent(item.published_at, 7 * 24) && recent(item.checked_at, 24));
+    const isDouyin = item => /(^|\.)douyin\.com$/.test(new URL(item.url).hostname);
+    videos.sort((a, b) => Number(isDouyin(b)) - Number(isDouyin(a)) ||
+      Number(recent(b.published_at, 48)) - Number(recent(a.published_at, 48)) || ages(a.published_at) - ages(b.published_at));
+    const byPost = new Map(videos.map(item => [postKey(item.url), item]));
+    const leads = [];
+
+    for (const sound of report.music.sounds || []) {
+      if (!recent(sound.checked_at, 24)) continue;
+      const posts = new Map();
+      for (const post of sound.posts || []) {
+        const key = postKey(post.url);
+        const author = post.author?.trim();
+        if (key && author && recent(post.published_at, 48) && !posts.has(key)) posts.set(key, author);
+      }
+      const authors = new Set(posts.values());
+      const verifiedVideo = [...posts.keys()].map(key => byPost.get(key)).find(Boolean);
+      const minutes = sound.window?.minutes;
+      const change = minutes >= 1395 && minutes <= 1485 ? sound.window.change : null;
+      if (!verifiedVideo || (authors.size < 3 && !(change > 0))) continue;
+      leads.push({item: verifiedVideo, sound, authors: authors.size, change});
+    }
+    leads.sort((a, b) => b.authors - a.authors || (b.change || 0) - (a.change || 0));
+    const leadKeys = new Set(leads.map(entry => postKey(entry.item.url)));
+    const strongest = new Map();
+    for (const lead of leads) {
+      const key = postKey(lead.item.url);
+      if (!strongest.has(key)) strongest.set(key, lead);
+    }
+    const tools = el('div', 'cabin-tools');
+    const filters = el('div', 'cabin-filters');
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', '小屋能拍筛选');
+    const count = el('p', 'meta');
+    count.setAttribute('role', 'status');
+    const alert = el('p', 'meta');
+    alert.setAttribute('role', 'status');
+    const cardsContainer = el('div', 'cabin-results');
+    tools.append(el('h3', '', '小屋能拍'), el('p', 'meta', '选现场条件，确认唱段，就能带进直播录制。'), filters, count);
+    section.append(tools, cardsContainer, trial.panel, alert);
+    const buttons = new Map();
+    for (const [mode, label] of cabinModes) {
+      const button = el('button', 'control cabin-filter', label);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        cabin.mode = mode;
+        saveCabin();
+        drawMatches();
+      });
+      buttons.set(mode, button);
+      filters.append(button);
+    }
+
+    function drawMatches() {
+      for (const [mode, button] of buttons) button.setAttribute('aria-pressed', String(cabin.mode === mode));
+      const matches = videos.filter(item => cabin.mode === 'all' || productionSetup(item)[0] === cabin.mode);
+      const matchedLeads = [...strongest.values()].filter(lead => matches.includes(lead.item));
+      const primary = matchedLeads[0]?.item;
+      const ordered = primary ? [primary, ...matches.filter(item => item !== primary)] : matches;
+      count.textContent = '符合条件 ' + matches.length + ' 条 · ' + (primary ? '有优先选题' : '当前以试拍备选为主');
+      cardsContainer.replaceChildren();
+      if (!ordered.length) {
+        cardsContainer.append(el('p', 'shoot-state', '这期还没有符合该条件的已核作品。可点「看全部」换个拍法。'));
+        return;
+      }
+      const list = el('ul', 'shoot-grid');
+      for (const item of ordered) {
+        const lead = strongest.get(postKey(item.url));
+        const sound = lead?.sound;
+        const card = el('li', 'shoot-card');
+        card.dataset.lead = String(item === primary);
+        const name = sound ? [sound.title, sound.artist].filter(Boolean).join(' · ') : item.title;
+        const [, gear, suggestion] = productionSetup(item);
+        card.append(el('span', 'meta shoot-tag', item === primary ? '优先拍' : '试拍备选'),
+          el('h3', '', name), el('p', 'cabin-gear', gear), el('p', 'cabin-suggestion', suggestion));
+        if (sound) {
+          const evidence = [];
+          if (lead.authors) evidence.push('近 48 小时核到 ' + lead.authors + ' 位同版作者');
+          if (lead.change > 0) evidence.push('使用人数 +' + displayCount(lead.change));
+          card.append(el('p', 'meta', soundStatus(sound, report) + ' · ' + evidence.join(' · ')));
+        } else {
+          const reads = postEvidence(report, postKey(item.url));
+          card.append(el('p', 'meta', '同版趋势待复查 · ' +
+            (reads.length ? '首次收录 ' + showDateTime(reads.at(-1).checked_at) : '')));
+        }
+        const proof = el('details', 'cabin-proof');
+        proof.append(el('summary', '', '核对数据与原帖'));
+        const metrics = [['赞', item.likes], ['评', item.comments], ['藏', item.saves], ['转', item.shares]]
+          .map(([label, value]) => label + ' ' + displayCount(value)).join(' · ');
+        proof.append(el('p', 'meta', metrics), el('p', 'meta', item.author + ' · ' + showDateTime(item.checked_at, '核对 ')),
+          link(item.url, '打开参考原帖', 'ext'));
+        if (sound) proof.append(link(sound.url, '听对应原声', 'ext'));
+        card.append(proof, renderTakeNotes(item, alert));
+        const actions = el('div', 'cabin-actions');
+        const pick = el('button', 'control trial-pick', '选为今晚试唱');
+        pick.type = 'button';
+        pick.setAttribute('aria-label', '选为今晚试唱 · ' + name);
+        pick.addEventListener('click', () => trial.pick(item, sound));
+        const key = postKey(item.url);
+        const watch = el('button', 'control cabin-watch-button', cabin.watch[key] ? '已在观察' : '继续观察');
+        watch.type = 'button';
+        watch.setAttribute('aria-pressed', String(Boolean(cabin.watch[key])));
+        watch.addEventListener('click', () => {
+          if (cabin.watch[key]) delete cabin.watch[key];
+          else cabin.watch[key] = {title: name, url: item.url};
+          const watching = Boolean(cabin.watch[key]);
+          watch.setAttribute('aria-pressed', String(watching));
+          watch.textContent = watching ? '已在观察' : '继续观察';
+          const saved = saveCabin();
+          alert.textContent = (watching ? '已加入继续观察。' : '已移出继续观察。') +
+            (saved ? '' : '当前浏览器没有保存设置。');
+          const shelf = drawWatch(report, leadKeys, section);
+          if (shelf) shelf.open = watching;
+        });
+        actions.append(pick, watch);
+        card.append(actions);
+        list.append(card);
+      }
+      cardsContainer.append(list);
+    }
+    drawMatches();
+    const shelf = drawWatch(report, leadKeys, section);
+    if (shelf) shelf.open = reopenWatch;
+  }
+
+  function drawVideos(report) {
+    const {videos} = report;
+    const entries = videos.items.filter(hasFourMetrics);
+    const panel = byId('video');
+    panel.replaceChildren(header('每日热门视频', report, entries.length + ' 条音乐作品 · 赞评藏转齐全'));
+    if (!entries.length) {
+      panel.append(el('p', 'card empty', videos.note || '本期暂无四项互动齐全且符合条件的作品。'));
+      return 0;
+    }
+    if (videos.note) panel.append(el('p', 'card empty', videos.note));
+    const list = el('ul', 'video-list card');
+    if (videos.note) list.style.marginTop = '9px';
+    for (const item of entries) {
+      const row = el('li');
+      const intro = el('div');
+      const title = el('h3', 'video-name');
+      title.append(link(item.url, item.title, 'ext'));
+      const meta = [item.author, showDateTime(item.published_at, '发布 '), showDateTime(item.checked_at, '核对 ')].filter(Boolean).join(' · ');
+      const status = el('p', 'meta video-status', item.status === 'new' ? '新入选' : '原帖复核');
+      status.dataset.kind = item.status;
+      intro.append(status, title, el('p', 'meta reason', meta));
+      if (item.source_url) intro.append(link(item.source_url, '上榜来源', 'meta ext'));
+      const numbers = el('div');
+      const stats = el('dl', 'stats');
+      for (const [key, label] of [['likes', '点赞'], ['comments', '评论'], ['saves', '收藏'], ['shares', '分享']]) {
+        const stat = el('div');
+        stat.append(el('dt', '', label), el('dd', '', displayCount(item[key])));
+        stats.append(stat);
+      }
+      numbers.append(stats, el('p', 'meta reason', item.reason));
+      row.append(intro, numbers);
+      list.append(row);
+    }
+    panel.append(list);
+    return entries.length;
+  }
+
+  function saveJson(fileName, value) {
+    const data = new Blob([JSON.stringify(value, null, 2) + '\n'], {type: 'application/json'});
+    const url = URL.createObjectURL(data);
+    const download = el('a', '', '');
+    download.href = url;
+    download.download = fileName;
+    document.body.append(download);
+    download.click();
+    download.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function drawSources(report) {
+    const sources = byId('sources');
+    const body = sources.querySelector('.source-body');
+    body.replaceChildren();
+    for (const note of report.notes || []) addNote(body, note);
+    if (report.sources?.length) {
+      const list = el('ul', 'source-links');
+      for (const entry of report.sources) {
+        const row = el('li');
+        row.append(link(entry.url, entry.label));
+        list.append(row);
+      }
+      body.append(list);
+    }
+    const button = el('button', 'control', '导出这一天的数据');
+    button.type = 'button';
+    button.addEventListener('click', () => saveJson(report.date + '.json', report));
+    const controls = el('p', 'note');
+    controls.append(button);
+    body.append(controls);
+    sources.hidden = false;
+  }
+
+  function writeRoute() {
+    const route = new URLSearchParams({date: reports[activeDay].date, panel: activePane});
+    location.hash = route.toString();
+  }
+
+  function showPane(value, animate = true) {
+    activePane = value;
+    ids.forEach((id, index) => {
+      const active = value === id;
+      const panel = byId(id);
+      tabs[index].setAttribute('aria-selected', String(active));
+      tabs[index].tabIndex = active ? 0 : -1;
+      panel.hidden = !active;
+      panel.classList.remove('appear');
+      if (active && animate) {
+        requestAnimationFrame(() => { if (activePane === id) panel.classList.add('appear'); });
+      }
+    });
+  }
+
+  function showDay(index) {
+    if (index === activeDay) return;
+    activeDay = index;
+    const report = reports[index];
+    dateChoice.value = report.date;
+    older.disabled = index + 1 >= reports.length;
+    newer.disabled = index === 0;
+    drawShootPriority(report);
+    const counts = [drawMusic(report), drawTopics(report), drawVideos(report)];
+    const units = [' 首', ' 条', ' 条'];
+    counts.forEach((count, i) => { tabs[i].querySelector('small').textContent = count + units[i]; });
+    drawSources(report);
+  }
+
+  function dateChanged(index) {
+    if (index < 0 || index >= reports.length) return;
+    showDay(index);
+    writeRoute();
+    window.scrollTo(0, 0);
+  }
+
+  function readRoute() {
+    const route = new URLSearchParams(location.hash.slice(1));
+    const dated = reports.findIndex((report) => report.date === route.get('date'));
+    const requested = route.get('panel');
+    const pane = ids.includes(requested) ? requested : 'music';
+    showDay(dated >= 0 ? dated : 0);
+    if (activePane !== pane) showPane(pane, false);
+  }
+
+  function tidyTheme(value) {
+    const result = {};
+    for (const [key, choices] of Object.entries(themeChoices)) {
+      result[key] = choices.includes(value?.[key]) ? value[key] : choices[0];
+    }
+    if (/^#[\da-f]{6}$/i.test(value?.accent || '')) result.accent = value.accent.toLowerCase();
+    return result;
+  }
+
+  const defaultTheme = tidyTheme(payload.theme);
+  const storageKey = 'music-workbench:' + location.pathname + ':' + JSON.stringify(defaultTheme);
+  let selectedTheme = defaultTheme;
+
+  function hexLuminance(hex) {
+    const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
+    const [r, g, b] = channels.map((value) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b;
+  }
+
+  function applyTheme(setting) {
+    selectedTheme = tidyTheme(setting);
+    const accent = selectedTheme.accent || presetAccent[selectedTheme.preset];
+    const level = hexLuminance(accent);
+    const root = document.documentElement;
+    Object.keys(themeChoices).forEach((key) => { root.dataset[key] = selectedTheme[key]; });
+    root.style.setProperty('--accent', accent);
+    root.style.setProperty('--accent-ink', level > .179 ? '#140f07' : '#fffaf0');
+    const contrast = selectedTheme.preset === 'xiaowu' ? (level + .05) / .065 : (hexLuminance(selectedTheme.preset === 'tavern' ? '#e5eadf' : '#f3ede0') + .05) / (level + .05);
+    root.style.setProperty('--accent-text', contrast < 4.5 ? 'var(--ink)' : accent);
+    themeFields.forEach((key) => { byId('theme-' + key).value = key === 'accent' ? accent : selectedTheme[key]; });
+  }
+
+  function rememberTheme() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(selectedTheme));
+      byId('theme-feedback').textContent = '已保存到当前浏览器。导出可带走。';
+    } catch {
+      byId('theme-feedback').textContent = '外观已预览，可导出带走。';
+    }
+  }
+
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) selectedTheme = JSON.parse(saved);
+  } catch {}
+  applyTheme(selectedTheme);
+  for (const key of themeFields) {
+    byId('theme-' + key).addEventListener('change', (event) => {
+      const next = {...selectedTheme, [key]: event.target.value};
+      if (key === 'preset') delete next.accent;
+      applyTheme(next);
+      rememberTheme();
+    });
+  }
+  byId('theme-reset').addEventListener('click', () => {
+    applyTheme(defaultTheme);
+    rememberTheme();
+  });
+  byId('theme-export').addEventListener('click', () => saveJson('工作台风格.json', selectedTheme));
+
+  if (!reports.length) {
+    byId('archive-empty').hidden = false;
+    byId('tavern-shortcut').hidden = true;
+    byId('navigation').hidden = true;
+    byId('music').hidden = true;
+    dateChoice.disabled = older.disabled = newer.disabled = true;
+    return;
+  }
+
+  for (const report of reports) {
+    const option = el('option', '', report.date);
+    option.value = report.date;
+    dateChoice.append(option);
+  }
+  dateChoice.addEventListener('change', () => dateChanged(dateChoice.selectedIndex));
+  older.addEventListener('click', () => dateChanged(activeDay + 1));
+  newer.addEventListener('click', () => dateChanged(activeDay - 1));
+  tabs.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      if (activePane === ids[index]) return;
+      showPane(ids[index]);
+      writeRoute();
+      window.scrollTo(0, 0);
+    });
+    button.addEventListener('keydown', (event) => {
+      const destinations = {ArrowLeft: (index + 2) % 3, ArrowRight: (index + 1) % 3, Home: 0, End: 2};
+      if (!Object.hasOwn(destinations, event.key)) return;
+      event.preventDefault();
+      const selected = tabs[destinations[event.key]];
+      selected.click();
+      selected.focus({preventScroll: true});
+    });
+  });
+  byId('tavern-shortcut').addEventListener('click', (event) => {
+    event.preventDefault();
+    byId('shoot-priority').scrollIntoView({block: 'start'});
+    byId('shoot-priority').querySelector('.cabin-filter[aria-pressed="true"]')?.focus({preventScroll: true});
+  });
+  window.addEventListener('hashchange', readRoute);
+  readRoute();
+})();
+</script>
+</body>
+</html>
