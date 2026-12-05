@@ -1,0 +1,7 @@
+{
+  "name": "live-room-recorder",
+  "productName": "直播录制",
+  "version": "1.6.0",
+  "main": "main.cjs",
+  "private": true
+}

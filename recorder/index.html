@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+  <title>直播录制</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="renderer.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <span class="brandmark" aria-hidden="true">♫</span>
+      <div><h1>直播录制</h1><span class="brand-context">民谣酒馆</span></div>
+    </div>
+    <div class="bar-actions">
+      <button id="import-trial">导入试唱单</button>
+      <button id="choose">保存位置</button>
+      <button id="folder" class="folder"><span class="folder-icon" aria-hidden="true"></span> 打开文件夹</button>
+    </div>
+  </header>
+  <main>
+    <aside class="side">
+      <div class="section-heading"><h2>录制控制</h2><span id="running">0 路录制中</span></div>
+      <div id="cards"></div>
+      <section class="scene-notes" aria-labelledby="scene-notes-title">
+        <div class="section-heading"><h2 id="scene-notes-title">试唱与唱段</h2><div class="mark-actions"><button id="review-recent">最近场次回顾</button><button id="recent-marks">最近标记归档</button></div></div>
+        <div id="current-trial" class="trial-note" hidden>
+          <div><strong id="trial-song"></strong><p id="trial-cue"></p></div>
+          <button id="clear-trial">清除试唱单</button>
+        </div>
+        <div id="mark-actions" class="mark-actions" hidden>
+          <select id="mark-kind" aria-label="唱段标记类型"><option value="moment">现场高光</option><option value="singing">开唱</option><option value="chorus">副歌</option><option value="audience">观众合唱</option><option value="talk">对白</option></select>
+          <button id="mark-song">标记唱段</button>
+          <button id="save-recent-clip">标记并存前 30 秒</button>
+          <button id="save-recent-minute">存前 60 秒</button>
+        </div>
+        <div id="recent-heading" class="mark-actions" hidden><span id="recent-title"></span><button id="back-marks">返回本场</button></div>
+        <ul id="scene-marks" aria-label="场次标记" hidden></ul>
+      </section>
+      <p id="record-health" class="record-health" role="status" hidden></p>
+      <section class="data" aria-label="直播数据">
+        <div class="section-heading"><h2 id="data-title">抖音数据</h2><span id="chat-count">弹幕 0 条</span></div>
+        <dl>
+          <div><dt>在线人数</dt><dd id="online">—</dd></div>
+          <div><dt>点赞</dt><dd id="likes">—</dd></div>
+          <div><dt>累计观看</dt><dd id="cumulative">—</dd></div>
+        </dl>
+        <form id="manual" class="manual" hidden>
+          <input id="manual-count" placeholder="补记累计观看" aria-label="补记累计观看">
+          <button type="submit">记下</button>
+        </form>
+        <ul id="comments" aria-label="最新弹幕"><li class="no-comment">录制后在这里显示收到的弹幕</li></ul>
+      </section>
+    </aside>
+    <section class="work" aria-label="直播预览">
+      <div class="preview-bar">
+        <div class="tabs" role="tablist" aria-label="平台预览">
+          <button id="tab-douyin" data-platform="douyin" role="tab" aria-selected="true">抖音预览</button>
+          <button id="tab-kuaishou" data-platform="kuaishou" role="tab" aria-selected="false">快手预览</button>
+        </div>
+        <span id="preview-status"></span>
+      </div>
+      <div class="preview">
+        <div id="empty" class="empty">
+          <h2 id="empty-title">打开抖音直播间</h2>
+          <p>粘贴直播间链接，等画面播放后开始录制。</p>
+          <button id="browse">浏览抖音直播</button>
+        </div>
+      </div>
+      <footer>
+        <div class="notice" role="status" id="notice">录像、弹幕和数据按场次一起保存</div>
+        <div class="path" id="path"></div>
+      </footer>
+    </section>
+  </main>
+  <template id="card">
+    <section class="card">
+      <div class="card-header">
+        <div class="platform-icon" aria-hidden="true"></div>
+        <div class="card-name"><h3></h3><span class="room-label"></span></div>
+        <span class="badge"></span>
+      </div>
+      <form class="room-form">
+        <input type="text" spellcheck="false" autocomplete="off">
+        <button type="submit">打开</button>
+      </form>
+      <div class="record-row">
+        <button class="record"><span aria-hidden="true"></span><b>开始录制</b></button>
+        <select class="duration" aria-label="录制时长">
+          <option value="0">不限时</option>
+          <option value="1">1 分钟</option>
+          <option value="5">5 分钟</option>
+          <option value="10">10 分钟</option>
+          <option value="30">30 分钟</option>
+        </select>
+        <time>00:00:00</time>
+      </div>
+      <div class="archive-actions" hidden>
+        <button class="result">查看文件</button>
+        <button class="review">场次回顾</button>
+        <button class="export" hidden>导出整段 MP4</button>
+      </div>
+    </section>
+  </template>
+</body>
+</html>

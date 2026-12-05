@@ -1,0 +1,27 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('recorder', {
+  state: () => ipcRenderer.invoke('state'),
+  onRoom: callback => ipcRenderer.on('room:update', (_, room) => callback(room)),
+  onTrialSync: callback => ipcRenderer.on('trial:sync', (_, result) => callback(result)),
+  open: (platform, link) => ipcRenderer.invoke('room:open', platform, link),
+  select: platform => ipcRenderer.invoke('room:select', platform),
+  start: (platform, duration) => ipcRenderer.invoke('room:start', platform, duration),
+  stop: platform => ipcRenderer.invoke('room:stop', platform),
+  ended: (platform, index, reason, time) => ipcRenderer.invoke('room:ended', platform, index, reason, time),
+  manual: (platform, value) => ipcRenderer.invoke('room:manual', platform, value),
+  initMedia: (platform, index, format, audio) => ipcRenderer.invoke('media:init', platform, index, format, audio),
+  mediaStarted: (platform, index, time) => ipcRenderer.invoke('media:started', platform, index, time),
+  write: (platform, index, bytes) => ipcRenderer.invoke('media:chunk', platform, index, bytes),
+  importTrial: () => ipcRenderer.invoke('trial:import'),
+  clearTrial: () => ipcRenderer.invoke('trial:clear'),
+  recentArchive: () => ipcRenderer.invoke('marks:recent'),
+  addMark: (platform, duration, kind) => ipcRenderer.invoke('marks:add', platform, duration, kind),
+  review: (platform, current) => ipcRenderer.invoke('scene:review', platform, current),
+  signals: (platform, index, peak, dark) => ipcRenderer.invoke('media:signals', platform, index, peak, dark),
+  clipAction: (platform, number, fromRecent, action, crop) => ipcRenderer.invoke('marks:act', platform, number, fromRecent, action, crop),
+  chooseFolder: () => ipcRenderer.invoke('folder:choose'),
+  openFolder: () => ipcRenderer.invoke('folder:open'),
+  exportVideo: platform => ipcRenderer.invoke('folder:export', platform),
+  openResult: platform => ipcRenderer.invoke('folder:result', platform),
+});

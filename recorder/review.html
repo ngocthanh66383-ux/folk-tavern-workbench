@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src 'self' file:">
+<title>场次回顾</title>
+<style>
+:root{color-scheme:light;--base:#f2e9d9;--surface:#fffaf0;--line:#dac9ae;--accent:#893f2e;--ink:#30251e;--quiet:#665242;font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--ink)}main{width:min(1120px,calc(100% - 36px));margin:30px auto 55px}h1,h2,p{margin:0}h1{font:700 36px/1.22 "Songti SC",STSong,serif;color:#344f43}h2{font-size:18px}.meta{color:var(--quiet);font-size:13px}.grid{display:grid;grid-template-columns:minmax(240px,1.18fr) minmax(240px,1fr);gap:14px;margin-top:17px}.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0;box-shadow:0 3px 12px #4b332314}.box+.box{margin-top:10px}.viewer{margin:9px auto;background:#293b31;aspect-ratio:4/3;max-width:100%;overflow:hidden;border-radius:8px}.viewer[data-crop]{aspect-ratio:9/16;width:min(100%,285px)}video{width:100%;height:100%;object-fit:contain;display:block}.viewer[data-crop] video{object-fit:cover}.viewer[data-crop=left] video{object-position:left}.viewer[data-crop=right] video{object-position:right}.controls,.legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}button,select{font:inherit;color:var(--ink);background:#f3e8d6;border:1px solid var(--line);border-radius:6px;padding:5px 9px}button{cursor:pointer}button:hover,button:focus-visible,select:focus-visible{border-color:var(--accent);outline:none}.list{list-style:none;padding:0;margin:5px 0}.list li{margin:4px 0}.list button{text-align:left;width:100%;white-space:normal}.bars{display:flex;gap:3px;overflow-x:auto;scrollbar-color:#75644d var(--surface);padding:3px 0 8px}.bar{display:flex;align-items:end;height:70px;gap:2px;flex:1 0 14px;margin:0;padding:2px;background:#f0e5d3;min-width:14px;border-radius:2px;border-color:transparent}.bar i{width:50%;display:block;background:#a54f36}.bar i+i{background:#568071}.legend span+span{color:#345b4a}.legend span:first-child{color:var(--accent)}a{color:var(--accent)}.status{min-height:1.5em;color:var(--accent)}
+@media(max-width:710px){.grid{grid-template-columns:1fr}main{width:calc(100% - 22px);margin-top:18px}h1{font-size:26px}}
+</style>
+</head>
+<body><main>
+<h1 id="title">场次回顾</h1><p id="subtitle" class="meta"></p>
+<div class="grid">
+<section class="box" aria-label="录像回看">
+<h2>录像回看</h2>
+<div class="viewer" id="viewer"><video id="player" controls preload="metadata" playsinline></video></div>
+<div class="controls"><select id="part" aria-label="录像分段"></select><select id="crop" aria-label="回看构图"><option value="full">完整画面</option><option value="left">9:16 靠左</option><option value="center">9:16 居中</option><option value="right">9:16 靠右</option></select></div>
+<p id="status" class="meta status" role="status"></p>
+</section>
+<div>
+<section class="box"><h2>互动与高光</h2><div class="legend meta"><span>弹幕条数</span><span>在线峰值</span></div><div class="bars" id="bars" aria-label="互动时间轴"></div><p id="sample" class="meta"></p><ul id="candidates" class="list"></ul></section>
+<section class="box"><h2>人工标记</h2><ul id="marks" class="list"></ul></section>
+<section class="box"><h2>录制异常</h2><ul id="faults" class="list"></ul></section>
+</div>
+</div>
+</main>
+<script type="application/json" id="scene">__SCENE_DATA__</script>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('scene').textContent);
+  const at = id => document.getElementById(id);
+  const video = at('player');
+  const clock = (ms) => {
+    const n = Math.max(0, Math.floor(ms / 1000));
+    return [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60].map(v=>String(v).padStart(2,'0')).join(':');
+  };
+  at('title').textContent = (data.title || '直播') + ' · 场次回顾';
+  const date = new Date(data.started);
+  at('subtitle').textContent = (Number.isFinite(date.valueOf()) ? date.toLocaleString('zh-CN', {timeZone:'Asia/Shanghai', hour12:false}) + ' · ' : '') + '录制 ' + clock(data.duration);
+  let current = -1, target = null, playOnLoad = false;
+  function seek(position, play = true) {
+    let index = data.segments.findIndex(part => position >= part.start_ms && position < (part.valid_end_ms ?? part.end_ms));
+    let used = position;
+    if (index < 0) {
+      index = data.segments.findIndex(part => part.start_ms >= position);
+      if (index < 0) index = data.segments.length - 1;
+      used = data.segments[index].start_ms;
+    }
+    const segment = data.segments[index];
+    if (!segment) return;
+    const status = used === position ? '场次时间 ' + clock(position) : '该处没有录像，跳到可播放分段 ' + clock(used);
+    at('status').textContent = status;
+    target = (used - segment.start_ms) / 1000;
+    playOnLoad = play;
+    if (current === index && video.readyState >= 1) {
+      video.currentTime = target;
+      if (play) void video.play().catch(() => {});
+      return;
+    }
+    at('part').value = String(index);
+    if (current !== index) {
+      current = index;
+      video.src = segment.file.split('/').map(encodeURIComponent).join('/');
+    }
+  }
+  video.addEventListener('loadedmetadata', () => {
+    video.currentTime = Math.min(target ?? 0, Number.isFinite(video.duration) ? video.duration : Infinity);
+    if (playOnLoad) void video.play().catch(() => {});
+  });
+  video.addEventListener('error', () => { at('status').textContent = '这个分段暂时无法在浏览器播放，可从场次归档打开原文件。'; });
+  data.segments.forEach((part, index) => {
+    const option = document.createElement('option');
+    option.value = index;
+    option.textContent = '第 ' + (index + 1) + ' 段 · ' + clock(part.start_ms);
+    at('part').append(option);
+  });
+  at('part').addEventListener('change', () => seek(data.segments[Number(at('part').value)].start_ms));
+  at('crop').addEventListener('change', () => {
+    const crop = at('crop').value;
+    if (crop === 'full') delete at('viewer').dataset.crop;
+    else at('viewer').dataset.crop = crop;
+  });
+  if (data.preferredCrop !== 'center') {
+    at('crop').value = data.preferredCrop;
+    at('crop').dispatchEvent(new Event('change'));
+  }
+  function addItems(id, items, empty) {
+    for (const item of items) {
+      const li = document.createElement('li');
+      const button = document.createElement('button');
+      button.textContent = clock(item.position) + ' · ' + item.text;
+      button.addEventListener('click', () => seek(item.position));
+      li.append(button);
+      at(id).append(li);
+    }
+    if (!items.length) {
+      const li = document.createElement('li');
+      li.className = 'meta';
+      li.textContent = empty;
+      at(id).append(li);
+    }
+  }
+  const maxChat = Math.max(1, ...data.samples.map(sample => sample.chats));
+  const maxOnline = Math.max(1, ...data.samples.map(sample => sample.online ?? 0));
+  for (const item of data.samples) {
+    const button = document.createElement('button');
+    button.className = 'bar';
+    const description = clock(item.position) + ' · 弹幕 ' + item.chats + ' 条 · 在线峰值 ' + (item.online ?? '暂无采样');
+    button.title = description;
+    button.setAttribute('aria-label', description);
+    button.addEventListener('click', () => { at('sample').textContent = description; seek(item.position); });
+    for (const size of [item.chats / maxChat, (item.online ?? 0) / maxOnline]) {
+      const bar = document.createElement('i');
+      bar.style.height = Math.round(size * 100) + '%';
+      button.append(bar);
+    }
+    at('bars').append(button);
+  }
+  at('sample').textContent = '每格 ' + (data.span / 60000) + ' 分钟。点击可回看这一段。';
+  addItems('candidates', data.candidates.map(item => ({position:item.position, text:'弹幕较多 · ' + item.chats + ' 条，值得回看'})), '本场暂无弹幕集中时段。');
+  addItems('marks', data.marks, '本场没有人工打点。');
+  addItems('faults', [...data.faults, ...data.gaps].sort((a,b)=>a.position-b.position), '归档中没有异常或断线记录。');
+  seek(0, false);
+})();
+</script>
+</body></html>
