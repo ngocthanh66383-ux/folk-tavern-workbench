@@ -1,8 +1,0 @@
-.DS_Store
-__pycache__/
-*.pyc
-*.tmp
-*.zip
-hotspots/.music-hotspot-workbench.lock
-hotspots/热点监控工作台.html
-hotspots/原声快照/

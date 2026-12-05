@@ -1,0 +1,4 @@
+interface:
+  display_name: "直播录制与弹幕切片-大兵的小屋"
+  short_description: "从直播录制归档筛选唱段和对白，复刻小卡片弹幕并导出竖屏成片"
+  default_prompt: "用 $folk-live-clip 核对我的直播归档，保留原唱与琴声，按截图小卡片风格导出竖屏切片。"
