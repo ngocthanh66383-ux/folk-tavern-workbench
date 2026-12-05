@@ -142,7 +142,8 @@ def render(ffmpeg, args, plan, directory):
         animate(ffmpeg, tile, card, movie)
         layers.append((movie, card["start"], card["end"],
                        round(card["x"]-FRAME_SIZE[0]/2), round(card["y"]-FRAME_SIZE[1]/2), True))
-    crop = crop_string(plan["crop"]) if "crop" in plan else "crop=trunc(min(iw,ih*9/16)/2)*2:trunc(min(ih,iw*16/9)/2)*2"
+    auto_crop = "crop='trunc(min(iw,ih*9/16)/2)*2':'trunc(min(ih,iw*16/9)/2)*2'"
+    crop = crop_string(plan["crop"]) if "crop" in plan else auto_crop
     filters = [f"[0:v]{crop},fps=30,scale={WIDTH}:{HEIGHT}:flags=lanczos,setsar=1[v0]"]
     for i, (file, first, last, x, y, moving) in enumerate(layers):
         input_index = i + audio_input + 1
